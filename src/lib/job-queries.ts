@@ -2,6 +2,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { JobCardData } from "@/components/JobCard";
 import { slugify } from "@/lib/slug";
+import {
+  jobSortOrder,
+  literalJobTextFilter,
+  normalizeJobSearch,
+  type JobSort,
+} from "@/lib/job-search";
 
 const CARD_FIELDS =
   "slug,company_name,company_logo,job_title,location,experience,salary,created_at,is_featured";
@@ -72,42 +78,74 @@ export const featuredCompaniesQuery = queryOptions({
   },
 });
 
-export type JobsListParams = { q?: string; category?: string; page: number };
+export type JobsListParams = {
+  q?: string;
+  category?: string;
+  location?: string;
+  experience?: string;
+  page: number;
+  sort?: JobSort;
+};
 
-export const jobsListQuery = ({ q, category, page }: JobsListParams) =>
-  queryOptions({
-    queryKey: ["jobs", "list", q ?? "", category ?? "", page],
-    queryFn: async () => {
+export interface JobsListResult {
+  items: JobCardData[];
+  count: number;
+  invalidCategory?: boolean;
+}
+
+export const jobsListQuery = (params: JobsListParams) => {
+  const { q, category, location, experience, sort, page } = normalizeJobSearch(params);
+  return queryOptions({
+    queryKey: [
+      "jobs",
+      "list",
+      q ?? "",
+      category ?? "",
+      page,
+      location ?? "",
+      experience ?? "",
+      sort,
+    ],
+    queryFn: async (): Promise<JobsListResult> => {
       let categoryId: string | null = null;
       if (category) {
-        const { data: cat } = await supabase
+        const { data: cat, error } = await supabase
           .from("categories")
           .select("id")
           .eq("slug", category)
           .maybeSingle();
-        categoryId = cat?.id ?? null;
+        if (error) throw error;
+        if (!cat) return { items: [], count: 0, invalidCategory: true };
+        categoryId = cat.id;
       }
 
+      const order = jobSortOrder(sort);
       let builder = supabase
         .from("jobs")
         .select(`${CARD_FIELDS},category_id`, { count: "exact" })
         .eq("is_published", true)
-        .order("created_at", { ascending: false })
+        .order(order.column, { ascending: order.ascending })
+        .order("id", { ascending: true })
         .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
       if (q) {
-        const like = `%${q}%`;
+        const literal = literalJobTextFilter(q);
         builder = builder.or(
-          `job_title.ilike.${like},company_name.ilike.${like},location.ilike.${like}`,
+          `job_title.imatch.${literal},company_name.imatch.${literal},location.imatch.${literal}`,
         );
       }
       if (categoryId) builder = builder.eq("category_id", categoryId);
+      if (location) builder = builder.filter("location", "imatch", literalJobTextFilter(location));
+      if (experience)
+        builder = builder.filter("experience", "imatch", literalJobTextFilter(experience));
 
       const { data, count, error } = await builder;
       if (error) throw error;
-      return { items: (data ?? []) as JobCardData[], count: count ?? 0 };
+      if (count === null) throw new Error("The job result count could not be confirmed.");
+      return { items: (data ?? []) as JobCardData[], count };
     },
   });
+};
 
 export const categoryBySlugQuery = (slug: string) =>
   queryOptions({
@@ -172,3 +210,107 @@ export const categoryCountsQuery = queryOptions({
     return (cats.data ?? []).map((c) => ({ ...c, jobCount: counts.get(c.id) ?? 0 }));
   },
 });
+
+// Independent of search/page filters: this total also controls category indexing.
+export const categoryPublishedCountQuery = (categoryId: string) =>
+  queryOptions({
+    queryKey: ["category-jobs", "published-count", categoryId],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("is_published", true)
+        .eq("category_id", categoryId);
+      if (error) throw error;
+      if (count === null) throw new Error("The category total could not be confirmed.");
+      return count;
+    },
+  });
+
+export interface CompanyJobRow extends JobCardData {
+  id: string;
+  category_id: string | null;
+}
+
+// Legacy company identity is slugify(company_name), not a database column.
+// Only a complete single-response snapshot supports reliable local grouping.
+// Fail closed on API row limits; scalable server-side company pagination needs
+// a separately approved company model, not a guessed reverse mapping of slugs.
+export const companyDirectoryQuery = queryOptions({
+  queryKey: ["companies", "complete-published-directory"],
+  queryFn: async () => {
+    const { data, count, error } = await supabase
+      .from("jobs")
+      .select(`id,${CARD_FIELDS},category_id`, { count: "exact" })
+      .eq("is_published", true)
+      .order("id", { ascending: true });
+    if (error) throw error;
+    if (!Array.isArray(data) || count === null || data.length !== count) {
+      throw new Error("A complete company directory could not be confirmed.");
+    }
+    return data as CompanyJobRow[];
+  },
+});
+
+export function companyJobsPage(
+  directory: CompanyJobRow[],
+  slug: string,
+  params: JobsListParams,
+  categories: Array<{ id: string; slug: string }>,
+) {
+  const { q, category, location, experience, sort, page } = normalizeJobSearch(params);
+  const matches = directory.filter((job) => slugify(job.company_name) === slug);
+  const company = matches[0]
+    ? {
+        name: matches[0].company_name,
+        logo: matches.find((job) => job.company_logo)?.company_logo ?? null,
+      }
+    : null;
+  const selectedCategory = category ? categories.find((item) => item.slug === category) : undefined;
+  const invalidCategory = !!category && !selectedCategory;
+  const includes = (text: string | null, term: string | undefined) =>
+    !term || (text ?? "").toLowerCase().includes(term.toLowerCase());
+  const filtered = invalidCategory
+    ? []
+    : matches.filter(
+        (job) =>
+          (!selectedCategory || job.category_id === selectedCategory.id) &&
+          (!q ||
+            [job.job_title, job.company_name, job.location, job.experience].some((text) =>
+              includes(text, q),
+            )) &&
+          includes(job.location, location) &&
+          includes(job.experience, experience),
+      );
+  filtered.sort((a, b) => {
+    const primary =
+      sort === "company"
+        ? a.company_name.localeCompare(b.company_name, "en", { sensitivity: "base" })
+        : Date.parse(a.created_at) - Date.parse(b.created_at);
+    return (sort === "newest" ? -primary : primary) || a.id.localeCompare(b.id);
+  });
+  const related = new Map<
+    string,
+    { slug: string; name: string; logo: string | null; count: number }
+  >();
+  for (const job of directory) {
+    const key = slugify(job.company_name);
+    if (!key || key === slug) continue;
+    const entry = related.get(key);
+    if (entry) {
+      entry.count++;
+      if (!entry.logo && job.company_logo) entry.logo = job.company_logo;
+    } else
+      related.set(key, { slug: key, name: job.company_name, logo: job.company_logo, count: 1 });
+  }
+  return {
+    company,
+    total: matches.length,
+    count: filtered.length,
+    items: filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    invalidCategory,
+    related: [...related.values()]
+      .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug))
+      .slice(0, 6),
+  };
+}

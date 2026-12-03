@@ -1,29 +1,68 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Briefcase, Search, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { JobCard, type JobCardData } from "@/components/JobCard";
-import { slugify } from "@/lib/slug";
+import { Button } from "@/components/ui/button";
+import { JobCard } from "@/components/JobCard";
+import { JobFilters } from "@/components/JobFilters";
 import { CompanyLogo } from "@/components/CompanyLogo";
-import { collectionPageSchema, breadcrumbSchema, SITE_URL, SITE_NAME, safeJsonLd } from "@/lib/seo-schema";
-import { allPublishedJobsQuery } from "@/lib/job-queries";
+import {
+  collectionPageSchema,
+  breadcrumbSchema,
+  SITE_URL,
+  SITE_NAME,
+  safeJsonLd,
+} from "@/lib/seo-schema";
+import {
+  companyDirectoryQuery,
+  companyJobsPage,
+  categoriesQuery,
+  PAGE_SIZE,
+} from "@/lib/job-queries";
+import {
+  jobSearchSchema,
+  changeJobSearch,
+  JOB_SORT_OPTIONS,
+  MAX_JOB_SEARCH_LENGTH,
+  type JobSearch,
+  type JobSort,
+} from "@/lib/job-search";
 
 export const Route = createFileRoute("/company/$slug")({
-  loader: async ({ context, params }) => {
-    const jobs = await context.queryClient.ensureQueryData(allPublishedJobsQuery);
-    if (!jobs.some((j) => slugify(j.company_name) === params.slug)) throw notFound();
+  validateSearch: jobSearchSchema,
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, params, deps }) => {
+    const [directory, categories] = await Promise.all([
+      context.queryClient.fetchQuery(companyDirectoryQuery),
+      context.queryClient.fetchQuery(categoriesQuery),
+    ]);
+    const page = companyJobsPage(directory, params.slug, deps, categories);
+    if (!page.company) throw notFound();
+    return { ...page, company: page.company, categories };
   },
+  pendingComponent: () => (
+    <div role="status" className="mx-auto max-w-7xl px-4 py-12 text-sm text-muted-foreground">
+      Loading company opportunities…
+    </div>
+  ),
   notFoundComponent: () => (
     <div className="container mx-auto px-4 py-20 text-center">
       <h1 className="text-2xl font-bold">Company not found</h1>
-      <Link to="/jobs" className="mt-4 inline-block text-primary hover:underline">Browse all jobs</Link>
+      <Link to="/jobs" className="mt-4 inline-block text-primary hover:underline">
+        Browse all jobs
+      </Link>
     </div>
   ),
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div className="container mx-auto px-4 py-20 text-center" role="alert">
-      <h1 className="text-2xl font-bold">Something went wrong</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+      <h1 className="text-2xl font-bold">Company jobs could not be loaded</h1>
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
+        The data may be unavailable or incomplete. We do not display partial company totals. Please
+        check your search or try again later.
+      </p>
+      <Link to="/jobs" className="mt-5 inline-block text-sm text-primary hover:underline">
+        Browse all jobs
+      </Link>
     </div>
   ),
   head: ({ params }) => {
@@ -90,121 +129,231 @@ export const Route = createFileRoute("/company/$slug")({
   component: CompanyPage,
 });
 
-type Row = JobCardData & { company_name: string; company_logo: string | null };
-
 function CompanyPage() {
-  const { slug } = Route.useParams();
-  const [q, setQ] = useState("");
-
-  const jobs = useSuspenseQuery(allPublishedJobsQuery);
-
-  const all = (jobs.data ?? []) as Row[];
-  const matches = useMemo(
-    () => all.filter((j) => slugify(j.company_name) === slug),
-    [all, slug],
-  );
-
-  const company = matches[0];
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return matches;
-    return matches.filter((j) =>
-      [j.job_title, j.location ?? "", j.experience ?? ""].some((f) =>
-        f.toLowerCase().includes(term),
-      ),
-    );
-  }, [matches, q]);
-
-  const related = useMemo(() => {
-    const map = new Map<string, { slug: string; name: string; logo: string | null; count: number }>();
-    for (const j of all) {
-      const key = slugify(j.company_name);
-      if (key === slug) continue;
-      const existing = map.get(key);
-      if (existing) {
-        existing.count += 1;
-        if (!existing.logo && j.company_logo) existing.logo = j.company_logo;
-      } else {
-        map.set(key, { slug: key, name: j.company_name, logo: j.company_logo, count: 1 });
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count).slice(0, 6);
-  }, [all, slug]);
-
-  if (!company) {
-    throw notFound();
-  }
-
-  const name = company.company_name;
+  const data = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const [q, setQ] = useState(search.q ?? "");
+  useEffect(() => {
+    setQ(search.q ?? "");
+  }, [search.q]);
+  const totalPages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
+  const update = (changes: Partial<JobSearch>) =>
+    navigate({ search: changeJobSearch(search, changes) });
+  const reset = () => {
+    setQ("");
+    navigate({ search: { page: 1, sort: "newest" } });
+  };
 
   return (
     <div>
-      <section className="border-b border-border/60 bg-muted/30">
-        <div className="container mx-auto px-4 py-10">
-          <nav className="mb-4 text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-foreground">Home</Link>
-            <span className="mx-1">/</span>
-            <Link to="/jobs" className="hover:text-foreground">Jobs</Link>
-            <span className="mx-1">/</span>
-            <span className="text-foreground">{name}</span>
+      <section className="border-b border-border bg-secondary/40">
+        <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+          >
+            <Link to="/" className="hover:text-primary">
+              Home
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link to="/jobs" className="hover:text-primary">
+              Find jobs
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{data.company.name}</span>
           </nav>
-          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <CompanyLogo name={name} logo={company.company_logo} size="lg" priority />
+          <div className="flex items-start gap-4">
+            <CompanyLogo name={data.company.name} logo={data.company.logo} size="lg" priority />
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{name} Careers &amp; Jobs</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {matches.length} active {matches.length === 1 ? "opening" : "openings"} curated on Career Alerts.
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                Explore company opportunities
+              </p>
+              <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">
+                {data.company.name} Careers &amp; Jobs
+              </h1>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {data.total.toLocaleString("en-IN")} published{" "}
+                {data.total === 1 ? "listing" : "listings"} on Career Alerts
               </p>
             </div>
           </div>
-          <p className="mt-5 max-w-3xl text-sm text-muted-foreground">
-            Explore the latest verified jobs, internships and off-campus drives at {name}. New roles are added
-            daily — bookmark this page or subscribe to get notified.
+          <p className="mt-5 max-w-3xl text-sm leading-7 text-muted-foreground">
+            Explore the published roles listed for {data.company.name}. These counts describe
+            opportunities on Career Alerts, not the employer’s total vacancies.
           </p>
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-10">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">Open roles at {name}</h2>
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={`Search jobs at ${name}`}
-              className="pl-9"
-              aria-label={`Search jobs at ${name}`}
-            />
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:px-8">
+        <JobFilters
+          categories={data.categories}
+          values={{
+            category: search.category,
+            location: search.location,
+            experience: search.experience,
+          }}
+          onApply={update}
+          onClear={() =>
+            update({ category: undefined, location: undefined, experience: undefined })
+          }
+        />
+        <section aria-label="Company job results" className="min-w-0">
+          <form
+            role="search"
+            aria-label="Search this company's jobs"
+            className="mb-5 flex flex-col gap-2 sm:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              update({ q });
+            }}
+          >
+            <div className="relative min-w-0 flex-1">
+              <label htmlFor="company-job-search" className="sr-only">
+                Role, location or experience
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                id="company-job-search"
+                value={q}
+                onChange={(event) => setQ(event.target.value)}
+                maxLength={MAX_JOB_SEARCH_LENGTH}
+                placeholder="Role, location or experience"
+                className="h-11 pl-10"
+              />
+            </div>
+            <Button type="submit" className="h-11">
+              Search jobs <ArrowRight aria-hidden="true" />
+            </Button>
+          </form>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 aria-live="polite" className="text-lg font-semibold">
+              {data.count.toLocaleString("en-IN")}{" "}
+              {data.count === 1 ? "matching opportunity" : "matching opportunities"}
+            </h2>
+            <div className="flex items-center gap-3">
+              <label htmlFor="company-job-sort" className="text-sm text-muted-foreground">
+                Sort by
+              </label>
+              <select
+                id="company-job-sort"
+                value={search.sort}
+                onChange={(event) => update({ sort: event.target.value as JobSort })}
+                className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {JOB_SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
-        {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-sm text-muted-foreground">
-            No jobs match your search.
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {filtered.map((j) => <JobCard key={j.slug} job={j} />)}
-          </div>
-        )}
-      </section>
+          {(search.q ||
+            search.category ||
+            search.location ||
+            search.experience ||
+            search.sort !== "newest" ||
+            search.page > 1) && (
+            <div className="mb-5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+              <p className="break-words text-muted-foreground">
+                {[
+                  search.q && "Keyword: " + search.q,
+                  search.category &&
+                    "Category: " +
+                      (data.categories.find((category) => category.slug === search.category)
+                        ?.name ?? search.category),
+                  search.location && "Location: " + search.location,
+                  search.experience && "Experience text: " + search.experience,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Sorting or pagination applied"}
+              </p>
+              <Button variant="ghost" size="sm" className="mt-2" onClick={reset}>
+                Clear search and filters
+              </Button>
+            </div>
+          )}
+          {data.items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-input bg-card px-6 py-12 text-center">
+              <Briefcase className="mx-auto h-7 w-7 text-primary" aria-hidden="true" />
+              <h3 className="mt-4 text-lg font-semibold">
+                {data.invalidCategory
+                  ? "This category could not be found"
+                  : search.page > totalPages
+                    ? "This page has no results"
+                    : "No company jobs match these filters"}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                Try a different keyword or clear the filters to explore this company’s published
+                listings.
+              </p>
+              <Button variant="outline" className="mt-5" onClick={reset}>
+                Reset company search
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {data.items.map((job) => (
+                <JobCard key={job.slug} job={job} />
+              ))}
+            </div>
+          )}
+          {totalPages > 1 && data.items.length > 0 && (
+            <nav
+              aria-label="Company job pages"
+              className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6"
+            >
+              <Button
+                variant="outline"
+                className="h-11"
+                disabled={search.page <= 1}
+                onClick={() => navigate({ search: { ...search, page: search.page - 1 } })}
+              >
+                Previous
+              </Button>
+              <span aria-current="page" className="text-sm text-muted-foreground">
+                Page {search.page} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                className="h-11"
+                disabled={search.page >= totalPages}
+                onClick={() => navigate({ search: { ...search, page: search.page + 1 } })}
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </section>
+      </div>
 
-      {related.length > 0 && (
-        <section className="border-t border-border/60 bg-muted/30 py-12">
-          <div className="container mx-auto px-4">
-            <h2 className="mb-6 text-xl font-semibold tracking-tight">Related companies</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {related.map((c) => (
+      {data.related.length > 0 && (
+        <section className="border-t border-border bg-muted/40">
+          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <h2 className="text-2xl font-semibold tracking-tight">Related companies</h2>
+            <p className="mb-6 mt-2 text-sm text-muted-foreground">
+              Explore other companies with published jobs on Career Alerts.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.related.map((company) => (
                 <Link
-                  key={c.slug}
+                  key={company.slug}
                   to="/company/$slug"
-                  params={{ slug: c.slug }}
-                  className="group flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-all hover:-translate-y-0.5 hover:border-primary/40"
+                  params={{ slug: company.slug }}
+                  className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 hover:border-primary/40"
                 >
-                  <CompanyLogo name={c.name} logo={c.logo} size="sm" />
+                  <CompanyLogo name={company.name} logo={company.logo} size="sm" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground group-hover:text-primary">{c.name}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">{c.count} {c.count === 1 ? "job" : "jobs"}</p>
+                    <h3 className="break-words text-sm font-semibold group-hover:text-primary">
+                      {company.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {company.count} published {company.count === 1 ? "listing" : "listings"}
+                    </p>
                   </div>
                 </Link>
               ))}

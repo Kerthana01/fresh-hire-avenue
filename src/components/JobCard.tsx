@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Briefcase, Calendar, IndianRupee, MapPin } from "lucide-react";
+import { ArrowUpRight, Briefcase, Calendar, IndianRupee, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { CompanyLogo } from "@/components/CompanyLogo";
 
@@ -22,40 +21,52 @@ export function JobCard({ job }: { job: JobCardData }) {
     <Link
       to="/jobs/$slug"
       params={{ slug: job.slug }}
-      className="group relative block overflow-hidden rounded-2xl border border-border/70 bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--shadow-soft)]"
+      className="group flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40 hover:shadow-[var(--shadow-soft)] sm:p-6"
     >
-      {job.is_featured && (
-        <Badge className="absolute right-4 top-4 bg-[image:var(--gradient-accent)] text-accent-foreground border-0">
-          Featured
-        </Badge>
-      )}
       <div className="flex items-start gap-4">
         <CompanyLogo name={job.company_name} logo={job.company_logo} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm text-muted-foreground">{job.company_name}</p>
-          <h3 className="truncate text-base font-semibold text-foreground group-hover:text-primary">
-            {job.job_title}
-          </h3>
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {job.location && (
-              <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{job.location}</span>
-            )}
-            {job.experience && (
-              <span className="inline-flex items-center gap-1"><Briefcase className="h-3 w-3" />{job.experience}</span>
-            )}
-            {job.salary && (
-              <span className="inline-flex items-center gap-1"><IndianRupee className="h-3 w-3" />{job.salary}</span>
-            )}
-            <span className="inline-flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
-            </span>
-          </div>
+          <p className="break-words text-sm leading-6 text-muted-foreground">{job.company_name}</p>
+          {job.is_featured && (
+            <Badge variant="secondary" className="mt-1 font-medium">
+              Featured
+            </Badge>
+          )}
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
-        <span className="text-xs text-muted-foreground">View details</span>
-        <Button size="sm" variant="secondary" className="pointer-events-none">Apply Now</Button>
+      <h3 className="mt-4 break-words text-lg font-semibold leading-7 tracking-tight text-foreground group-hover:text-primary">
+        {job.job_title}
+      </h3>
+      <div className="mt-4 flex-1">
+        <div className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+          {job.location && (
+            <span className="flex items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{job.location}</span>
+            </span>
+          )}
+          {job.experience && (
+            <span className="flex items-start gap-2">
+              <Briefcase className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{job.experience}</span>
+            </span>
+          )}
+          {job.salary && (
+            <span className="flex items-start gap-2">
+              <IndianRupee className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{job.salary}</span>
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+          {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+          View Job <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </span>
       </div>
     </Link>
   );

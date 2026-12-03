@@ -4,7 +4,8 @@ import { format } from "date-fns";
 import {
   ArrowLeft,
   Calendar,
-  CheckCircle2,
+  Briefcase,
+  ShieldCheck,
   Copy,
   ExternalLink,
   IndianRupee,
@@ -30,6 +31,8 @@ import {
 } from "@/lib/seo-schema";
 import { normalizeSections } from "@/components/SectionsBuilder";
 import { sanitizeHtml } from "@/lib/sanitize-html";
+import { ScamWarning } from "@/components/ScamWarning";
+import { slugify } from "@/lib/slug";
 
 const jobQuery = (slug: string) => ({
   queryKey: ["job", slug],
@@ -112,7 +115,10 @@ export const Route = createFileRoute("/jobs/$slug")({
                 breadcrumbSchema([
                   { name: "Home", url: `${SITE_URL}/` },
                   { name: "Jobs", url: `${SITE_URL}/jobs` },
-                  { name: cleanTitle(job.job_title) || headline, url: `${SITE_URL}/jobs/${params.slug}` },
+                  {
+                    name: cleanTitle(job.job_title) || headline,
+                    url: `${SITE_URL}/jobs/${params.slug}`,
+                  },
                 ]),
               ),
             },
@@ -128,13 +134,17 @@ export const Route = createFileRoute("/jobs/$slug")({
     <div className="container mx-auto px-4 py-20 text-center">
       <h1 className="text-2xl font-bold">Job not found</h1>
       <p className="mt-2 text-muted-foreground">This listing may have been removed or expired.</p>
-      <Button asChild className="mt-6"><Link to="/jobs">Browse all jobs</Link></Button>
+      <Button asChild className="mt-6">
+        <Link to="/jobs">Browse all jobs</Link>
+      </Button>
     </div>
   ),
   errorComponent: () => (
     <div className="container mx-auto px-4 py-20 text-center">
       <h1 className="text-2xl font-bold">Something went wrong</h1>
-      <Button asChild className="mt-6"><Link to="/jobs">Back to jobs</Link></Button>
+      <Button asChild className="mt-6">
+        <Link to="/jobs">Back to jobs</Link>
+      </Button>
     </div>
   ),
   component: JobDetailPage,
@@ -148,11 +158,14 @@ function JobDetailPage() {
     queryKey: ["related", job?.category_id, job?.id],
     enabled: !!job,
     queryFn: async () => {
-      const base = () => supabase
-        .from("jobs")
-        .select("slug,company_name,company_logo,job_title,location,experience,salary,created_at,is_featured")
-        .eq("is_published", true)
-        .neq("id", job!.id);
+      const base = () =>
+        supabase
+          .from("jobs")
+          .select(
+            "slug,company_name,company_logo,job_title,location,experience,salary,created_at,is_featured",
+          )
+          .eq("is_published", true)
+          .neq("id", job!.id);
 
       const results: JobCardData[] = [];
       const seen = new Set<string>();
@@ -174,9 +187,7 @@ function JobDetailPage() {
         push(data as JobCardData[] | null);
       }
       if (results.length < 6) {
-        const { data } = await base()
-          .order("created_at", { ascending: false })
-          .limit(6);
+        const { data } = await base().order("created_at", { ascending: false }).limit(6);
         push(data as JobCardData[] | null);
       }
       return results.slice(0, 6);
@@ -203,138 +214,180 @@ function JobDetailPage() {
     window.open(map[target], "_blank", "noopener,noreferrer");
   };
 
+  const companySlug = slugify(job.company_name);
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <nav className="mb-6 flex items-center gap-1 text-sm text-muted-foreground" aria-label="Breadcrumb">
-        <Link to="/" className="hover:text-foreground">Home</Link>
-        <span>/</span>
-        <Link to="/jobs" className="hover:text-foreground">Jobs</Link>
-        <span>/</span>
-        <span className="truncate text-foreground">{displayTitle}</span>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+      >
+        <Link to="/" className="hover:text-primary">
+          Home
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/jobs" className="hover:text-primary">
+          Find jobs
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="min-w-0 break-words text-foreground">
+          {displayTitle}
+        </span>
       </nav>
 
-      <Button variant="ghost" size="sm" asChild className="mb-4">
-        <Link to="/jobs"><ArrowLeft className="mr-1 h-4 w-4" /> All jobs</Link>
-      </Button>
-
-      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-        <article>
-          <header className="rounded-2xl border border-border/70 bg-card p-6 shadow-[var(--shadow-soft)]">
-            <div className="flex items-start gap-4">
-              <CompanyLogo name={job.company_name} logo={job.company_logo} size="lg" priority />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-muted-foreground">{job.company_name}</p>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{displayTitle}</h1>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {job.location && <Badge variant="secondary"><MapPin className="mr-1 h-3 w-3" />{job.location}</Badge>}
-                  {job.salary && <Badge variant="secondary"><IndianRupee className="mr-1 h-3 w-3" />{job.salary}</Badge>}
-                  <Badge variant="secondary"><Calendar className="mr-1 h-3 w-3" />Posted {format(new Date(job.created_at), "PP")}</Badge>
-                </div>
-              </div>
+      <header
+        id="job-header"
+        className="scroll-mt-36 rounded-2xl border border-border bg-secondary/40 p-5 sm:p-8"
+      >
+        <div className="flex items-start gap-4 sm:gap-5">
+          <CompanyLogo name={job.company_name} logo={job.company_logo} size="lg" priority />
+          <div className="min-w-0 flex-1">
+            <p className="mb-2 break-words text-sm font-medium text-primary">{job.company_name}</p>
+            <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              {displayTitle}
+            </h1>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {job.location && (
+                <Badge
+                  variant="secondary"
+                  className="max-w-full whitespace-normal break-words text-left"
+                >
+                  <MapPin className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {job.location}
+                </Badge>
+              )}
+              {job.experience && (
+                <Badge
+                  variant="secondary"
+                  className="max-w-full whitespace-normal break-words text-left"
+                >
+                  <Briefcase className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {job.experience}
+                </Badge>
+              )}
+              {job.salary && (
+                <Badge
+                  variant="secondary"
+                  className="max-w-full whitespace-normal break-words text-left"
+                >
+                  <IndianRupee className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {job.salary}
+                </Badge>
+              )}
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(shareUrl);
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Calendar className="h-4 w-4" aria-hidden="true" />
+            Published {format(new Date(job.created_at), "PPP")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(shareUrl);
                   toast.success("Link copied");
-                }}
-              >
-                <Copy className="mr-1.5 h-4 w-4" /> Copy link
-              </Button>
-            </div>
-          </header>
+                } catch {
+                  toast.error("Could not copy the link. Please copy the page address instead.");
+                }
+              }}
+            >
+              <Copy aria-hidden="true" />
+              Copy link
+            </Button>
+            <ApplyButton href={job.apply_link} />
+          </div>
+        </div>
+      </header>
 
+      <div className="mt-7 grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <article className="min-w-0 space-y-6">
           <TableOfContents
             items={[
-              { id: "overview", label: "Job Overview" },
-              { id: "about-company", label: "About Company" },
-              { id: "job-description", label: "Job Description" },
-              ...(job.responsibilities ? [{ id: "responsibilities", label: "Key Responsibilities" }] : []),
-              ...(job.skills ? [{ id: "skills", label: "Required Skills" }] : []),
-              ...(job.eligibility ? [{ id: "eligibility", label: "Eligibility Criteria" }] : []),
-              ...(job.salary ? [{ id: "salary", label: "Salary Details" }] : []),
-              ...(job.selection_process ? [{ id: "selection", label: "Selection Process" }] : []),
-              ...customSections.map((s, i) => ({ id: `custom-${i}`, label: s.title })),
-              { id: "faq", label: "FAQ" },
-              { id: "apply", label: "Apply" },
+              { id: "overview", label: "Job overview" },
+              { id: "about-company", label: "About the company" },
+              { id: "job-description", label: "Job description" },
+              ...(job.responsibilities
+                ? [{ id: "responsibilities", label: "Responsibilities" }]
+                : []),
+              ...(job.skills ? [{ id: "skills", label: "Required skills" }] : []),
+              ...(job.eligibility ? [{ id: "eligibility", label: "Eligibility" }] : []),
+              ...(job.salary ? [{ id: "salary", label: "Salary details" }] : []),
+              ...(job.selection_process ? [{ id: "selection", label: "Selection process" }] : []),
+              ...customSections.map((section, index) => ({
+                id: "custom-" + index,
+                label: section.title,
+              })),
+              { id: "faq", label: "Questions & answers" },
+              { id: "apply", label: "Application details" },
             ]}
           />
 
-          <Section id="overview" title="Job Overview">
-            <p>
-              <strong>{job.company_name}</strong> is hiring for the role of{" "}
-              <strong>{job.job_title}</strong>
-              {job.location ? <> based in <strong>{job.location}</strong></> : null}
-              {job.experience ? <> for candidates with <strong>{job.experience}</strong> of experience</> : null}
-              . Read the full details below and apply through the official link before
-              {job.last_date ? <> <strong>{format(new Date(job.last_date), "PPP")}</strong></> : " the last date"}.
-            </p>
-            <ul className="mt-3 list-disc pl-5 text-sm">
-              <li><strong>Company:</strong> {job.company_name}</li>
-              <li><strong>Role:</strong> {job.job_title}</li>
-              {job.qualification && <li><strong>Qualification:</strong> {job.qualification}</li>}
-              {job.experience && <li><strong>Experience:</strong> {job.experience}</li>}
-              <li><strong>Salary:</strong> {job.salary || "Not disclosed"}</li>
-              {job.location && <li><strong>Location:</strong> {job.location}</li>}
-              {job.last_date && <li><strong>Last date to apply:</strong> {format(new Date(job.last_date), "PPP")}</li>}
-            </ul>
+          <Section id="overview" title="Job overview">
+            <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+              <Row label="Company">{job.company_name}</Row>
+              <Row label="Role">{job.job_title}</Row>
+              <Row label="Qualification">{job.qualification || "Not specified"}</Row>
+              <Row label="Experience">{job.experience || "Not specified"}</Row>
+              <Row label="Salary">{job.salary || "Not disclosed"}</Row>
+              <Row label="Location">{job.location || "Not specified"}</Row>
+              <Row label="Last date">
+                {job.last_date ? format(new Date(job.last_date), "PPP") : "Not specified"}
+              </Row>
+              <Row label="Published">{format(new Date(job.created_at), "PPP")}</Row>
+            </dl>
           </Section>
-
-          <div className="mt-4 flex justify-center">
-            <Button asChild size="sm">
-              <a href={job.apply_link} target="_blank" rel="noopener noreferrer">
-                Apply Now <ExternalLink className="ml-1.5 h-4 w-4" />
-              </a>
-            </Button>
-          </div>
-
           <AdSlot slot="after-overview" />
 
-          <Section id="about-company" title={`About ${job.company_name}`}>
+          <Section id="about-company" title={"About " + job.company_name}>
             <p>
-              {job.company_name} is actively hiring for the position of{" "}
-              {job.job_title}. Joining a growing team like {job.company_name} can be a
-              great step in your career, especially for {job.experience || "freshers and experienced"}{" "}
-              professionals looking for new opportunities
-              {job.location ? <> in {job.location}</> : null}.
+              This listing is for the role of {job.job_title} at {job.company_name}. Review the job
+              information and the employer’s application page before applying.
             </p>
+            {companySlug && (
+              <Link
+                to="/company/$slug"
+                params={{ slug: companySlug }}
+                className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              >
+                Explore this company’s published jobs{" "}
+                <ArrowLeft className="h-4 w-4 rotate-180" aria-hidden="true" />
+              </Link>
+            )}
           </Section>
 
-          <Section id="job-description" title="Job Description" body={job.job_description} />
-
+          <Section id="job-description" title="Job description" body={job.job_description} />
           <AdSlot slot="after-description" />
-
-          {job.responsibilities && <Section id="responsibilities" title="Key Responsibilities" body={job.responsibilities} />}
-          {job.skills && <Section id="skills" title="Required Skills" body={job.skills} />}
-          {job.eligibility && <Section id="eligibility" title="Eligibility Criteria" body={job.eligibility} />}
-
-          <AdSlot slot="before-first-apply" />
-
-          <ApplyCta job={job} variant="primary" heading="Apply for this Job" />
-
-          {job.salary && (
-            <Section id="salary" title="Salary Details">
-              <p>
-                The expected salary for the {job.job_title} role at {job.company_name} is{" "}
-                <strong>{job.salary}</strong>. Final compensation may vary based on
-                skills, interview performance and overall experience.
-              </p>
-            </Section>
+          {job.responsibilities && (
+            <Section
+              id="responsibilities"
+              title="Key responsibilities"
+              body={job.responsibilities}
+            />
           )}
-          {job.selection_process && <Section id="selection" title="Selection Process" body={job.selection_process} />}
+          {job.skills && <Section id="skills" title="Required skills" body={job.skills} />}
+          {job.eligibility && (
+            <Section id="eligibility" title="Eligibility criteria" body={job.eligibility} />
+          )}
+          {job.salary && <Section id="salary" title="Salary details" body={job.salary} />}
+          {job.selection_process && (
+            <Section id="selection" title="Selection process" body={job.selection_process} />
+          )}
 
-          {customSections.map((s, i) => (
-            <Section key={`custom-${i}`} id={`custom-${i}`} title={s.title}>
+          {customSections.map((section, index) => (
+            <Section key={"custom-" + index} id={"custom-" + index} title={section.title}>
               <div
-                className="prose prose-sm max-w-none text-base leading-relaxed text-foreground/90 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-semibold"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(s.content) }}
+                className="overflow-x-auto break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-semibold [&_pre]:overflow-x-auto"
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(section.content) }}
               />
             </Section>
           ))}
 
-          <Section id="faq" title="Frequently Asked Questions">
+          <Section id="faq" title="Frequently asked questions">
             <FAQ
               items={[
                 {
@@ -361,67 +414,170 @@ function JobDetailPage() {
             />
           </Section>
 
-          <AdSlot slot="before-related" />
-
-          <ApplyCta job={job} variant="primary" heading="Apply for this Job" id="apply" />
-
-          {related.data && related.data.length > 0 && (
-            <section className="mt-6">
-              <h2 className="mb-4 text-2xl font-bold tracking-tight">Related Jobs</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {related.data.map((j) => <JobCard key={j.slug} job={j} />)}
-              </div>
-            </section>
-          )}
-
-          <section className="mt-8 scroll-mt-24 rounded-2xl border border-[#25D366]/30 bg-card p-6 sm:p-8">
-            <h2 className="mb-3 text-2xl font-bold tracking-tight">
-              Get Daily Job Alerts on WhatsApp
-            </h2>
-            <p className="text-base leading-relaxed text-muted-foreground">
-              Join our WhatsApp Channel to receive daily job updates, internships, freshers hiring alerts, and off-campus opportunities.
+          <AdSlot slot="before-first-apply" />
+          <Section id="apply" title="Apply for this Job">
+            <p>
+              Continue through the application link supplied with this listing. Check the employer’s
+              requirements and any deadline on its application page.
             </p>
-            <Button asChild size="lg" className="mt-5 bg-[#25D366] text-white hover:bg-[#128C7E]">
-              <a href="https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34" target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="mr-2 h-4 w-4" /> Join WhatsApp Channel
+            <p className="mt-2 text-sm text-muted-foreground">
+              {job.last_date
+                ? "Last date: " + format(new Date(job.last_date), "PPP")
+                : "No application deadline was provided in this listing."}
+            </p>
+            <div className="mt-4 lg:hidden">
+              <ApplyButton href={job.apply_link} label="Apply for this Job" />
+            </div>
+            <p className="mt-3 hidden text-sm text-muted-foreground lg:block">
+              Use Apply Now in the application sidebar, or{" "}
+              <a href="#job-header" className="text-primary underline underline-offset-2">
+                return to the job header
+              </a>
+              .
+            </p>
+          </Section>
+
+          <ScamWarning />
+          <section
+            aria-labelledby="share-job-title"
+            className="rounded-xl border border-border bg-card p-5 sm:p-6"
+          >
+            <h2 id="share-job-title" className="mb-4 flex items-center gap-2 text-lg font-semibold">
+              <Share2 className="h-4 w-4 text-primary" aria-hidden="true" />
+              Share this opportunity
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                onClick={() => share("whatsapp")}
+              >
+                WhatsApp
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                onClick={() => share("linkedin")}
+              >
+                LinkedIn
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10"
+                onClick={() => share("telegram")}
+              >
+                Telegram
+              </Button>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-border bg-secondary/40 p-5 sm:p-6">
+            <h2 className="text-lg font-semibold">Stay connected on WhatsApp</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Follow Career Alerts for job updates, internships and off-campus opportunities.
+            </p>
+            <Button asChild variant="outline" className="mt-4 min-h-11">
+              <a
+                href="https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle aria-hidden="true" />
+                Join WhatsApp Channel<span className="sr-only"> (opens in a new tab)</span>
               </a>
             </Button>
           </section>
         </article>
 
-        <aside className="space-y-6">
-          <div className="rounded-2xl border border-border/70 bg-card p-5">
-            <h3 className="mb-3 text-sm font-semibold">Job summary</h3>
-            <dl className="space-y-2 text-sm">
-              {job.last_date && (
-                <Row label="Last date">
-                  <Calendar className="mr-1 inline h-3.5 w-3.5" />
-                  {format(new Date(job.last_date), "PPP")}
-                </Row>
-              )}
-              <Row label="Posted">{format(new Date(job.created_at), "PPP")}</Row>
-              {job.experience && <Row label="Experience">{job.experience}</Row>}
-              {job.qualification && <Row label="Qualification">{job.qualification}</Row>}
-            </dl>
-          </div>
-
-          <div className="rounded-2xl border border-border/70 bg-card p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold"><Share2 className="h-4 w-4" /> Share this job</h3>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => share("whatsapp")}>WhatsApp</Button>
-              <Button variant="outline" size="sm" onClick={() => share("linkedin")}>LinkedIn</Button>
-              <Button variant="outline" size="sm" onClick={() => share("telegram")}>Telegram</Button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-accent/30 bg-accent-soft/40 p-5">
-            <CheckCircle2 className="h-5 w-5 text-accent" />
-            <p className="mt-2 text-sm font-medium">Verified listing</p>
-            <p className="mt-1 text-xs text-muted-foreground">Apply directly via the official company link.</p>
+        <aside
+          aria-label="Application details"
+          className="hidden min-w-0 self-start lg:sticky lg:top-36 lg:block"
+        >
+          <div className="space-y-4 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto lg:pr-1 lg:pb-1">
+            <section className="rounded-xl border border-primary/20 bg-secondary p-5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                Your next step
+              </p>
+              <h2 className="text-xl font-semibold tracking-tight">Apply at {job.company_name}</h2>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                The application opens in a new tab using the link provided for this role.
+              </p>
+              <div className="mt-5">
+                <ApplyButton href={job.apply_link} className="w-full" />
+              </div>
+              <p className="mt-3 break-words text-xs leading-5 text-muted-foreground">
+                {job.last_date
+                  ? "Last date: " + format(new Date(job.last_date), "PPP")
+                  : "Deadline not specified"}
+              </p>
+            </section>
+            <section className="rounded-xl border border-border bg-card p-5">
+              <ShieldCheck className="mb-3 h-5 w-5 text-primary" aria-hidden="true" />
+              <h2 className="text-sm font-semibold">Before you apply</h2>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                Verify the employer and application details. Career Alerts is not the employer and
+                does not guarantee an offer.
+              </p>
+              <Link
+                to="/editorial-policy"
+                className="mt-3 inline-block min-h-9 text-xs font-medium text-primary hover:underline"
+              >
+                Our editorial policy
+              </Link>
+            </section>
           </div>
         </aside>
       </div>
+
+      <AdSlot slot="before-related" />
+      {related.data && related.data.length > 0 && (
+        <section aria-labelledby="related-jobs-title" className="mt-10 border-t border-border pt-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                Keep exploring
+              </p>
+              <h2 id="related-jobs-title" className="text-2xl font-semibold tracking-tight">
+                Related opportunities
+              </h2>
+            </div>
+            <Button asChild variant="outline">
+              <Link to="/jobs">
+                Browse all jobs <ArrowLeft className="h-4 w-4 rotate-180" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {related.data.map((relatedJob) => (
+              <JobCard key={relatedJob.slug} job={relatedJob} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
+  );
+}
+
+function ApplyButton({
+  href,
+  label = "Apply Now",
+  className = "",
+}: {
+  href: string;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <Button asChild size="lg" className={"min-h-12 whitespace-normal text-center " + className}>
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {label}
+        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </Button>
   );
 }
 
@@ -437,77 +593,39 @@ function Section({
   children?: React.ReactNode;
 }) {
   return (
-    <section id={id} className="mt-8 scroll-mt-24 rounded-2xl border border-border/70 bg-card p-6 sm:p-8">
-      <h2 className="mb-4 text-2xl font-bold tracking-tight">{title}</h2>
-      <div className="prose prose-sm max-w-none whitespace-pre-wrap text-base leading-relaxed text-foreground/90">
-        {body ?? children}
+    <section id={id} className="scroll-mt-36 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <h2 className="mb-4 text-xl font-semibold tracking-tight">{title}</h2>
+      <div className="break-words text-sm leading-7 text-foreground">
+        {body !== undefined ? <div className="whitespace-pre-wrap">{body}</div> : children}
       </div>
     </section>
   );
 }
 
+// Retain integration hooks without reserving empty advertising blocks.
 function AdSlot({ slot }: { slot: string }) {
-  return (
-    <div
-      data-ad-slot={slot}
-      className="mt-8 min-h-[100px] rounded-2xl bg-muted/20"
-      aria-hidden="true"
-    >
-    </div>
-  );
-}
-
-function ApplyCta({
-  job,
-  heading,
-  id,
-}: {
-  job: { apply_link: string; company_name: string; last_date: string | null };
-  variant?: "primary";
-  heading: string;
-  id?: string;
-}) {
-  return (
-    <section
-      id={id}
-      className="mt-8 scroll-mt-24 rounded-2xl border border-primary/30 bg-[image:var(--gradient-hero)] p-8 text-center text-primary-foreground"
-    >
-      <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{heading}</h2>
-      <p className="mx-auto mt-2 max-w-xl text-sm opacity-90">
-        Don't miss this opportunity at {job.company_name}. Click below to apply
-        through the official application link.
-      </p>
-      <Button asChild size="lg" variant="secondary" className="mt-5">
-        <a href={job.apply_link} target="_blank" rel="noopener noreferrer">
-          Apply for this Job <ExternalLink className="ml-1.5 h-4 w-4" />
-        </a>
-      </Button>
-      {job.last_date && (
-        <p className="mt-3 text-xs opacity-80">
-          Last date: {format(new Date(job.last_date), "PPP")}
-        </p>
-      )}
-    </section>
-  );
+  return <div data-ad-slot={slot} aria-hidden="true" />;
 }
 
 function TableOfContents({ items }: { items: { id: string; label: string }[] }) {
   return (
     <nav
-      aria-label="Table of contents"
-      className="mt-6 rounded-2xl border border-border/70 bg-card/60 p-5"
+      aria-labelledby="job-contents-title"
+      className="rounded-xl border border-border bg-muted/40 p-5 sm:p-6"
     >
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <h2 id="job-contents-title" className="mb-4 text-sm font-semibold">
         On this page
-      </p>
-      <ol className="grid gap-2 text-sm sm:grid-cols-2">
-        {items.map((item, i) => (
+      </h2>
+      <ol className="grid gap-x-5 gap-y-1 text-sm sm:grid-cols-2">
+        {items.map((item, index) => (
           <li key={item.id}>
             <a
-              href={`#${item.id}`}
-              className="flex items-baseline gap-2 text-foreground/80 hover:text-primary"
+              href={"#" + item.id}
+              className="flex min-h-10 items-center gap-2 rounded px-1 py-1 text-muted-foreground hover:text-primary"
             >
-              <span className="text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+              <span className="text-xs text-primary" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
               <span>{item.label}</span>
             </a>
           </li>
@@ -519,14 +637,15 @@ function TableOfContents({ items }: { items: { id: string; label: string }[] }) 
 
 function FAQ({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <div className="divide-y divide-border/70">
+    <div className="divide-y divide-border">
       {items.map((item) => (
-        <details key={item.q} className="group py-3">
-          <summary className="cursor-pointer list-none font-medium text-foreground marker:hidden">
-            <span className="mr-2 inline-block transition-transform group-open:rotate-90">›</span>
+        <details key={item.q} className="group py-3 first:pt-0 last:pb-0">
+          <summary className="cursor-pointer rounded py-1 font-medium text-foreground">
             {item.q}
           </summary>
-          <p className="mt-2 pl-5 text-sm text-muted-foreground">{item.a}</p>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
+            {item.a}
+          </p>
         </details>
       ))}
     </div>
@@ -535,9 +654,9 @@ function FAQ({ items }: { items: { q: string; a: string }[] }) {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="text-right text-foreground">{children}</dd>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium leading-6">{children}</dd>
     </div>
   );
 }
