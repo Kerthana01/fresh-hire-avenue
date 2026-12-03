@@ -10,8 +10,8 @@
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
  *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
+ * The :root and .dark blocks define the light and dark brand palettes.
+ * Shared semantic tokens keep public pages and administration consistent.
  *
  * To add a new semantic color:
  * 1. Add the variable to :root (light value) and .dark (dark value)
@@ -65,31 +65,32 @@
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.99 0.005 250);
-  --foreground: oklch(0.18 0.04 250);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.04 250);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.04 250);
-  --primary: oklch(0.52 0.21 256);
-  --primary-foreground: oklch(0.99 0.005 250);
-  --primary-glow: oklch(0.65 0.2 256);
-  --secondary: oklch(0.96 0.01 250);
-  --secondary-foreground: oklch(0.22 0.05 256);
-  --muted: oklch(0.96 0.01 250);
-  --muted-foreground: oklch(0.5 0.03 250);
-  --accent: oklch(0.65 0.17 152);
-  --accent-foreground: oklch(0.99 0.005 250);
-  --accent-soft: oklch(0.95 0.06 152);
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #166534;
+  --primary-foreground: #ffffff;
+  --primary-glow: #15803d;
+  --secondary: #ecfdf5;
+  --secondary-foreground: #14532d;
+  --muted: #f6f8f7;
+  --muted-foreground: #526175;
+  --accent: #166534;
+  --accent-foreground: #ffffff;
+  --accent-soft: #ecfdf5;
   --destructive: oklch(0.58 0.24 27);
   --destructive-foreground: oklch(0.99 0.005 250);
-  --border: oklch(0.92 0.012 250);
-  --input: oklch(0.92 0.012 250);
-  --ring: oklch(0.52 0.21 256);
-  --gradient-hero: linear-gradient(135deg, oklch(0.52 0.21 256), oklch(0.65 0.2 256));
-  --gradient-accent: linear-gradient(135deg, oklch(0.55 0.18 152), oklch(0.7 0.17 152));
-  --shadow-soft: 0 4px 20px -8px oklch(0.52 0.21 256 / 0.18);
-  --shadow-elegant: 0 20px 50px -20px oklch(0.52 0.21 256 / 0.35);
+  --border: #e2e8e5;
+  --input: #cbd5d0;
+  --ring: #166534;
+  /* Keep existing image-based utilities compatible without decorative gradients. */
+  --gradient-hero: linear-gradient(var(--primary), var(--primary));
+  --gradient-accent: linear-gradient(var(--accent), var(--accent));
+  --shadow-soft: 0 4px 16px -8px rgb(15 23 42 / 0.12);
+  --shadow-elegant: 0 12px 32px -16px rgb(15 23 42 / 0.18);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -97,7 +98,7 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.984 0.003 247.858);
   --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary: #166534;
   --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
   --sidebar-accent: oklch(0.968 0.007 247.896);
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
@@ -106,29 +107,29 @@
 }
 
 .dark {
-  --background: oklch(0.16 0.03 256);
-  --foreground: oklch(0.97 0.01 250);
-  --card: oklch(0.21 0.035 256);
-  --card-foreground: oklch(0.97 0.01 250);
-  --popover: oklch(0.21 0.035 256);
-  --popover-foreground: oklch(0.97 0.01 250);
-  --primary: oklch(0.68 0.19 256);
-  --primary-foreground: oklch(0.16 0.03 256);
-  --primary-glow: oklch(0.75 0.17 256);
-  --secondary: oklch(0.26 0.04 256);
-  --secondary-foreground: oklch(0.97 0.01 250);
-  --muted: oklch(0.24 0.035 256);
-  --muted-foreground: oklch(0.7 0.03 250);
-  --accent: oklch(0.72 0.18 152);
-  --accent-foreground: oklch(0.16 0.03 256);
-  --accent-soft: oklch(0.3 0.08 152);
+  --background: #101b18;
+  --foreground: #f1f5f9;
+  --card: #17251f;
+  --card-foreground: #f1f5f9;
+  --popover: #17251f;
+  --popover-foreground: #f1f5f9;
+  --primary: #86efac;
+  --primary-foreground: #052e16;
+  --primary-glow: #bbf7d0;
+  --secondary: #19382b;
+  --secondary-foreground: #d1fae5;
+  --muted: #1c2b25;
+  --muted-foreground: #b0bdb7;
+  --accent: #86efac;
+  --accent-foreground: #052e16;
+  --accent-soft: #19382b;
   --destructive: oklch(0.65 0.22 27);
   --destructive-foreground: oklch(0.97 0.01 250);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.68 0.19 256);
-  --gradient-hero: linear-gradient(135deg, oklch(0.4 0.18 256), oklch(0.55 0.2 256));
-  --gradient-accent: linear-gradient(135deg, oklch(0.5 0.17 152), oklch(0.68 0.18 152));
+  --border: #31453a;
+  --input: #53675a;
+  --ring: #86efac;
+  --gradient-hero: linear-gradient(var(--primary), var(--primary));
+  --gradient-accent: linear-gradient(var(--accent), var(--accent));
   --shadow-soft: 0 4px 20px -8px oklch(0 0 0 / 0.5);
   --shadow-elegant: 0 20px 50px -20px oklch(0 0 0 / 0.6);
   --chart-1: oklch(0.488 0.243 264.376);
@@ -138,8 +139,8 @@
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.208 0.042 265.755);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: #86efac;
+  --sidebar-primary-foreground: #052e16;
   --sidebar-accent: oklch(0.279 0.041 260.031);
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
@@ -154,5 +155,22 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+
+  :where(section, article)[id] {
+    scroll-margin-top: 8rem;
   }
 }
