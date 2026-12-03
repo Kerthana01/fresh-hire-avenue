@@ -3,11 +3,31 @@ import { createMiddleware } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './types'
+import {
+  assertDevelopmentSupabaseConfig,
+  createDevelopmentSupabaseFetch,
+  getSupabaseRuntimeMode,
+} from "@/lib/supabase-dev-guard";
 
 
 
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
+    const runtime = getSupabaseRuntimeMode(import.meta.env);
+    if (runtime.development) {
+      assertDevelopmentSupabaseConfig(
+        {
+          url: process.env.SUPABASE_URL,
+          projectId: process.env.SUPABASE_PROJECT_ID,
+          publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY,
+        },
+        {
+          url: import.meta.env.VITE_SUPABASE_URL,
+          projectId: import.meta.env.VITE_SUPABASE_PROJECT_ID,
+          publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+      );
+    }
     
     const SUPABASE_URL = process.env.SUPABASE_URL;
     const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -43,22 +63,21 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: No token provided');
     }
 
-    const supabase = createClient<Database>(
-      SUPABASE_URL!,
-      SUPABASE_PUBLISHABLE_KEY!,
-      {
-        global: {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+    const supabase = createClient<Database>(SUPABASE_URL!, SUPABASE_PUBLISHABLE_KEY!, {
+      global: {
+        ...(runtime.development
+          ? { fetch: createDevelopmentSupabaseFetch("authenticated-server") }
+          : {}),
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-        auth: {
-          storage: undefined,
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
+      },
+      auth: {
+        storage: undefined,
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
 
     const { data, error } = await supabase.auth.getClaims(token);
     if (error || !data?.claims) {

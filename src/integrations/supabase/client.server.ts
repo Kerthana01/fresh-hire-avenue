@@ -4,8 +4,28 @@
 // For user-authenticated queries (with RLS), use the auth middleware instead.
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
+import {
+  assertDevelopmentSupabaseConfig,
+  createDevelopmentSupabaseFetch,
+  getSupabaseRuntimeMode,
+} from "@/lib/supabase-dev-guard";
 
 function createSupabaseAdminClient() {
+  const runtime = getSupabaseRuntimeMode(import.meta.env);
+  if (runtime.development) {
+    assertDevelopmentSupabaseConfig(
+      {
+        url: process.env.SUPABASE_URL,
+        projectId: process.env.SUPABASE_PROJECT_ID,
+        publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY,
+      },
+      {
+        url: import.meta.env.VITE_SUPABASE_URL,
+        projectId: import.meta.env.VITE_SUPABASE_PROJECT_ID,
+        publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      },
+    );
+  }
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -20,6 +40,9 @@ function createSupabaseAdminClient() {
   }
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    ...(runtime.development
+      ? { global: { fetch: createDevelopmentSupabaseFetch("privileged-server") } }
+      : {}),
     auth: {
       storage: undefined,
       persistSession: false,

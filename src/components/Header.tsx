@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { getSupabaseRuntimeMode } from "@/lib/supabase-dev-guard";
 import {
   Sheet,
   SheetContent,
@@ -22,6 +23,7 @@ const NAV = [
 ] as const;
 
 export function Header() {
+  const { development } = getSupabaseRuntimeMode(import.meta.env);
   const { theme, toggle } = useTheme();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -50,6 +52,14 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+      {development && (
+        <div
+          role="status"
+          className="border-b border-amber-300 bg-amber-100 px-4 py-1 text-center text-xs font-semibold text-amber-950"
+        >
+          DEVELOPMENT · career-alerts-dev
+        </div>
+      )}
       <div className="container mx-auto flex h-16 items-center gap-4 px-4">
         <Link to="/" className="flex shrink-0 items-center gap-2 font-bold">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-[image:var(--gradient-hero)] text-primary-foreground shadow-[var(--shadow-soft)]">
