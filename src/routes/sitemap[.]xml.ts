@@ -25,6 +25,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const staticPaths = [
           { path: "/", priority: "1.0", changefreq: "daily" },
           { path: "/jobs", priority: "0.9", changefreq: "daily" },
+          { path: "/tools/ats-resume-checker", priority: "0.8", changefreq: "monthly" },
           { path: "/about", priority: "0.5", changefreq: "monthly" },
           { path: "/contact", priority: "0.5", changefreq: "monthly" },
           { path: "/editorial-policy", priority: "0.4", changefreq: "yearly" },

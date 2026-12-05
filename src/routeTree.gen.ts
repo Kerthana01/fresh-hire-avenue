@@ -26,6 +26,7 @@ import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
 import { Route as CompanySlugRouteImport } from './routes/company.$slug'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
+import { Route as ToolsAtsResumeCheckerRouteImport } from './routes/tools.ats-resume-checker'
 import { Route as AdminJobsIndexRouteImport } from './routes/admin.jobs.index'
 import { Route as AdminJobsIdRouteImport } from './routes/admin.jobs.$id'
 import { Route as AdminJobsNewRouteImport } from './routes/admin.jobs.new'
@@ -115,6 +116,11 @@ const JobsSlugRoute = JobsSlugRouteImport.update({
   path: '/jobs/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsAtsResumeCheckerRoute = ToolsAtsResumeCheckerRouteImport.update({
+  id: '/tools/ats-resume-checker',
+  path: '/tools/ats-resume-checker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminJobsIndexRoute = AdminJobsIndexRouteImport.update({
   id: '/jobs/',
   path: '/jobs/',
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/categories/$slug': typeof CategoriesSlugRoute
   '/company/$slug': typeof CompanySlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
+  '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
   '/admin/': typeof AdminIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/admin/jobs/$id': typeof AdminJobsIdRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/categories/$slug': typeof CategoriesSlugRoute
   '/company/$slug': typeof CompanySlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
+  '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
   '/admin': typeof AdminIndexRoute
   '/jobs': typeof JobsIndexRoute
   '/admin/jobs/$id': typeof AdminJobsIdRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/categories/$slug': typeof CategoriesSlugRoute
   '/company/$slug': typeof CompanySlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
+  '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
   '/admin/': typeof AdminIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/admin/jobs/$id': typeof AdminJobsIdRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/categories/$slug'
     | '/company/$slug'
     | '/jobs/$slug'
+    | '/tools/ats-resume-checker'
     | '/admin/'
     | '/jobs/'
     | '/admin/jobs/$id'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/categories/$slug'
     | '/company/$slug'
     | '/jobs/$slug'
+    | '/tools/ats-resume-checker'
     | '/admin'
     | '/jobs'
     | '/admin/jobs/$id'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/categories/$slug'
     | '/company/$slug'
     | '/jobs/$slug'
+    | '/tools/ats-resume-checker'
     | '/admin/'
     | '/jobs/'
     | '/admin/jobs/$id'
@@ -279,6 +291,7 @@ export interface RootRouteChildren {
   CategoriesSlugRoute: typeof CategoriesSlugRoute
   CompanySlugRoute: typeof CompanySlugRoute
   JobsSlugRoute: typeof JobsSlugRoute
+  ToolsAtsResumeCheckerRoute: typeof ToolsAtsResumeCheckerRoute
   JobsIndexRoute: typeof JobsIndexRoute
 }
 
@@ -403,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JobsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/ats-resume-checker': {
+      id: '/tools/ats-resume-checker'
+      path: '/tools/ats-resume-checker'
+      fullPath: '/tools/ats-resume-checker'
+      preLoaderRoute: typeof ToolsAtsResumeCheckerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/jobs/': {
       id: '/admin/jobs/'
       path: '/jobs'
@@ -461,8 +481,19 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriesSlugRoute: CategoriesSlugRoute,
   CompanySlugRoute: CompanySlugRoute,
   JobsSlugRoute: JobsSlugRoute,
+  ToolsAtsResumeCheckerRoute: ToolsAtsResumeCheckerRoute,
   JobsIndexRoute: JobsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

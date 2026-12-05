@@ -12,7 +12,7 @@ const NAV = [
   { to: "/", hash: undefined, label: "Home", preview: false },
   { to: "/jobs", hash: undefined, label: "Find Jobs", preview: false },
   { to: "/", hash: "companies", label: "Companies", preview: false },
-  { to: "/", hash: "career-tools", label: "Career Tools", preview: true },
+  { to: "/", hash: "career-tools", label: "Career Tools", preview: false },
   { to: "/", hash: "interview-preparation", label: "Interview Preparation", preview: true },
   { to: "/", hash: "resume-services", label: "Resume Services", preview: true },
 ] as const;
@@ -56,19 +56,45 @@ export function Header() {
         </Link>
 
         <nav aria-label="Main navigation" className="ml-auto hidden items-center gap-1 xl:flex">
-          {NAV.map((n) => (
-            <Link
-              key={n.label}
-              to={n.to}
-              hash={n.hash}
-              className="rounded-md px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground"
-              activeProps={{ className: "text-primary bg-secondary" }}
-              activeOptions={{ exact: true, includeHash: true }}
-            >
-              {n.label}
-              {n.preview && <span className="sr-only"> — coming soon preview</span>}
-            </Link>
-          ))}
+          {NAV.map((n) =>
+            n.hash === "career-tools" ? (
+              <details key={n.label} className="group relative">
+                <summary className="cursor-pointer rounded-md px-2 py-2 text-[13px] font-medium text-muted-foreground hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-2 focus-visible:outline-primary">
+                  Career Tools
+                </summary>
+                <div className="absolute left-0 top-full z-50 mt-2 w-60 rounded-xl border border-border bg-background p-2 shadow-lg">
+                  <a
+                    href="/tools/ats-resume-checker"
+                    className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    ATS Resume Checker
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                      Free · Local browser processing
+                    </span>
+                  </a>
+                  <Link
+                    to="/"
+                    hash="career-tools"
+                    className="block rounded-lg px-3 py-3 text-sm hover:bg-secondary"
+                  >
+                    All career tools &amp; coming-soon previews
+                  </Link>
+                </div>
+              </details>
+            ) : (
+              <Link
+                key={n.label}
+                to={n.to}
+                hash={n.hash}
+                className="rounded-md px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground"
+                activeProps={{ className: "text-primary bg-secondary" }}
+                activeOptions={{ exact: true, includeHash: true }}
+              >
+                {n.label}
+                {n.preview && <span className="sr-only"> — coming soon preview</span>}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 xl:ml-2">
@@ -132,20 +158,30 @@ export function Header() {
               <p className="mt-1 text-sm text-muted-foreground">Your next step, with direction.</p>
               <nav aria-label="Mobile navigation" className="mt-6 flex flex-col gap-1">
                 {NAV.map((n) => (
-                  <Link
-                    key={n.label}
-                    to={n.to}
-                    hash={n.hash}
-                    onClick={() => setMenuOpen(false)}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary hover:text-secondary-foreground"
-                  >
-                    {n.label}
-                    {n.preview && (
-                      <span className="text-[10px] font-normal text-muted-foreground">
-                        Coming soon
-                      </span>
+                  <div key={n.label}>
+                    <Link
+                      to={n.to}
+                      hash={n.hash}
+                      onClick={() => setMenuOpen(false)}
+                      className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary hover:text-secondary-foreground"
+                    >
+                      {n.label}
+                      {n.preview && (
+                        <span className="text-[10px] font-normal text-muted-foreground">
+                          Coming soon
+                        </span>
+                      )}
+                    </Link>
+                    {n.hash === "career-tools" && (
+                      <a
+                        href="/tools/ats-resume-checker"
+                        onClick={() => setMenuOpen(false)}
+                        className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        ATS Resume Checker
+                      </a>
                     )}
-                  </Link>
+                  </div>
                 ))}
               </nav>
               <div className="mt-6 space-y-2 border-t border-border pt-4">

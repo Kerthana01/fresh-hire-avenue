@@ -8,21 +8,112 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeProvider } from "@/lib/theme";
-import { AuthProvider } from "@/lib/auth";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { Toaster } from "@/components/ui/sonner";
-import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 import { organizationSchema, safeJsonLd } from "@/lib/seo-schema";
 
 const GA_MEASUREMENT_ID = "G-4WMDBM31QK";
+const CHECKER_PATH = "/tools/ats-resume-checker";
+const isCheckerPath = (path: string) => {
+  try {
+    return (
+      decodeURIComponent(path).replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase() ===
+      CHECKER_PATH
+    );
+  } catch {
+    return false;
+  }
+};
 const isGaExcludedPath = (path: string) =>
-  path.startsWith("/admin") || path.startsWith("/auth");
+  path.startsWith("/admin") || path.startsWith("/auth") || isCheckerPath(path);
+
+// Importing shared auth/UI eagerly initializes its SDK. Keep the ordinary shell
+// behind a lazy boundary that is never rendered in a checker document.
+const WebsiteShell = lazy(async () => {
+  const [{ AuthProvider }, { Header }, { Footer }, { Toaster }, { WhatsAppFloatingButton }] =
+    await Promise.all([
+      import("@/lib/auth"),
+      import("@/components/Header"),
+      import("@/components/Footer"),
+      import("@/components/ui/sonner"),
+      import("@/components/WhatsAppFloatingButton"),
+    ]);
+  return {
+    default: function WebsiteShellContent() {
+      return (
+        <AuthProvider>
+          <div className="flex min-h-screen flex-col bg-background pb-28 sm:pb-24">
+            <Header />
+            <main className="flex-1">
+              <Outlet />
+            </main>
+            <Footer />
+          </div>
+          <Toaster richColors position="top-right" />
+          <WhatsAppFloatingButton />
+        </AuthProvider>
+      );
+    },
+  };
+});
+
+function CheckerShell() {
+  const { theme, toggle } = useCheckerTheme();
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      {import.meta.env.MODE === "development" && (
+        <div
+          role="status"
+          className="bg-amber-100 px-4 py-1 text-center text-xs font-semibold text-amber-950"
+        >
+          DEVELOPMENT · career-alerts-dev
+        </div>
+      )}
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
+          <a href="/" className="font-bold tracking-tight">
+            Career Alerts
+          </a>
+          <button
+            type="button"
+            className="rounded-md border border-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            onClick={toggle}
+          >
+            Use {theme === "dark" ? "light" : "dark"} mode
+          </button>
+        </div>
+      </header>
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">
+        Private text analysis ·{" "}
+        <a className="underline" href="/privacy">
+          Privacy policy
+        </a>{" "}
+        ·{" "}
+        <a className="underline" href="/">
+          Back to Career Alerts
+        </a>
+      </footer>
+    </div>
+  );
+}
+
+// Checker theme is deliberately in memory: no browser storage in this document.
+function useCheckerTheme() {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+  return {
+    theme,
+    toggle: () => setTheme((value) => (value === "dark" ? "light" : "dark")),
+  };
+}
 
 function NotFoundComponent() {
   return (
@@ -46,12 +137,22 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+    try {
+      if (isCheckerPath(pathname) || document.documentElement.dataset.resumeChecker === "true")
+        return;
+      // Classify only; messages, stacks, causes and custom properties stay private.
+      const diagnostic =
+        error instanceof Error ? "Page rendering failed." : "An unexpected page error occurred.";
+      console.error(diagnostic);
+      reportLovableError(diagnostic, { boundary: "tanstack_root_error_component" });
+    } catch {
+      // Diagnostic hooks and unusual thrown values must not trigger another boundary failure.
+    }
+  }, [error, pathname]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -93,9 +194,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "Career Alerts" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://careeralerts.co.in/og-image.jpg" },
-      { name: "twitter:image", content: "https://careeralerts.co.in/og-image.jpg" },
-      { name: "google-site-verification", content: "J6OmqDzP5GueBu6v2TSe0T_TxuNMkqvuTz2MrgyUn68" },
+      {
+        property: "og:image",
+        content: "https://careeralerts.co.in/og-image.jpg",
+      },
+      {
+        name: "twitter:image",
+        content: "https://careeralerts.co.in/og-image.jpg",
+      },
+      {
+        name: "google-site-verification",
+        content: "J6OmqDzP5GueBu6v2TSe0T_TxuNMkqvuTz2MrgyUn68",
+      },
     ],
     links: [
       {
@@ -118,12 +228,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const showAdSense =
-    import.meta.env.PROD && !isGaExcludedPath(pathname);
+  const [checkerDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isCheckerPath(pathname)
+      : document.documentElement.dataset.resumeChecker === "true",
+  );
+  const showAdSense = import.meta.env.PROD && !checkerDocument && !isGaExcludedPath(pathname);
 
   return (
-    <html lang="en">
+    <html lang="en" data-resume-checker={checkerDocument ? "true" : undefined}>
       <head>
+        {checkerDocument && (
+          <meta
+            httpEquiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"
+          />
+        )}
         {showAdSense && (
           <script
             async
@@ -144,9 +264,23 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [checkerDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isCheckerPath(pathname)
+      : document.documentElement.dataset.resumeChecker === "true",
+  );
+  const checkerPath = isCheckerPath(pathname);
+
+  // A client-side route transition cannot unload previously executed scripts.
+  // Render no private inputs until a full document navigation has completed.
+  useEffect(() => {
+    if (checkerPath !== checkerDocument)
+      window.location.replace(checkerPath ? CHECKER_PATH : pathname);
+  }, [checkerPath, checkerDocument, pathname]);
 
   useEffect(() => {
     if (!import.meta.env.PROD) return;
+    if (checkerDocument) return;
     if (typeof window === "undefined") return;
     if (isGaExcludedPath(pathname)) return;
 
@@ -180,22 +314,28 @@ function RootComponent() {
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [pathname]);
+  }, [pathname, checkerDocument]);
+
+  if (checkerPath !== checkerDocument)
+    return (
+      <p role="status" className="p-8">
+        Opening a separate document…
+      </p>
+    );
+  if (checkerDocument) return <CheckerShell />;
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AuthProvider>
-          <div className="flex min-h-screen flex-col bg-background pb-28 sm:pb-24">
-            <Header />
-            <main className="flex-1">
-              <Outlet />
-            </main>
-            <Footer />
-          </div>
-          <Toaster richColors position="top-right" />
-          <WhatsAppFloatingButton />
-        </AuthProvider>
+        <Suspense
+          fallback={
+            <p role="status" className="p-8">
+              Loading Career Alerts…
+            </p>
+          }
+        >
+          <WebsiteShell />
+        </Suspense>
       </ThemeProvider>
     </QueryClientProvider>
   );

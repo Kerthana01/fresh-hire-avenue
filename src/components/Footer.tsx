@@ -100,6 +100,11 @@ export function Footer() {
         <nav aria-label="Career resources">
           <h2 className="mb-4 text-sm font-semibold">Build your career</h2>
           <ul className="space-y-3 text-sm text-muted-foreground">
+            <li>
+              <a href="/tools/ats-resume-checker" className="hover:text-primary">
+                ATS Resume Checker
+              </a>
+            </li>
             {[
               { hash: "career-tools", label: "Career tools" },
               { hash: "interview-preparation", label: "Interview preparation" },
@@ -112,7 +117,7 @@ export function Footer() {
                   className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 hover:text-primary"
                 >
                   {item.label}
-                  <span className="text-[10px]">Coming soon</span>
+                  {item.hash !== "career-tools" && <span className="text-[10px]">Coming soon</span>}
                 </Link>
               </li>
             ))}

@@ -48,10 +48,12 @@ export const Route = createFileRoute("/")({
       context.queryClient.ensureQueryData(featuredCompaniesQuery),
     ]);
   },
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div className="container mx-auto px-4 py-20 text-center" role="alert">
       <h1 className="text-2xl font-bold">Something went wrong</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Something went wrong on our end. You can try refreshing or head back home.
+      </p>
     </div>
   ),
   head: () => ({
@@ -315,38 +317,55 @@ function CareerToolsSection() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Built for your next step"
-          title="Career tools, thoughtfully planned"
-          description="A preview of what we are building. These tools are coming soon and are not available to use yet."
+          title="Career tools for your next step"
+          description="Try our free resume checker today, and explore the career tools we are building next."
         />
         <div className="grid gap-4 md:grid-cols-3">
           {[
             {
               Icon: FileText,
               title: "ATS resume checker",
-              text: "Review resume structure, relevant keywords and readability before your next application.",
+              text: "Compare your resume with a job description for free. PDF and DOCX processing stays in your browser, with no account required.",
+              available: true,
             },
             {
               Icon: Calculator,
               title: "In-hand salary calculator",
               text: "Understand your estimated take-home pay with an India-focused salary breakdown.",
+              available: false,
             },
             {
               Icon: PenLine,
               title: "AI cover letter generator",
               text: "Create a starting point for a cover letter tailored to the role you want.",
+              available: false,
             },
-          ].map(({ Icon, title, text }) => (
+          ].map(({ Icon, title, text, available }) => (
             <article key={title} className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="mb-5 flex items-center justify-between gap-2">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <Badge variant="outline" className="font-normal text-muted-foreground">
-                  Coming soon
+                <Badge
+                  variant="outline"
+                  className={
+                    available
+                      ? "border-primary/30 bg-secondary text-secondary-foreground"
+                      : "font-normal text-muted-foreground"
+                  }
+                >
+                  {available ? "Available Now" : "Coming soon"}
                 </Badge>
               </div>
               <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
+              {available && (
+                <Button asChild className="mt-5">
+                  <a href="/tools/ats-resume-checker">
+                    Check Your Resume <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </Button>
+              )}
             </article>
           ))}
         </div>
