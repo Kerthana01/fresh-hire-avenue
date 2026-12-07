@@ -10,11 +10,12 @@ type ServerEntry = {
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 const CHECKER_PATH = "/tools/ats-resume-checker";
+const SALARY_PATH = "/tools/in-hand-salary-calculator";
 // No reporting endpoint: even CSP violation reports must not carry private data.
 const CHECKER_CSP =
   "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:; frame-ancestors 'none'";
 
-function protectCheckerResponse(response: Response): Response {
+function protectCheckerResponse(response: Response, unlisted = false): Response {
   const headers = new Headers(response.headers);
   headers.set("Content-Security-Policy", CHECKER_CSP);
   headers.set("Cache-Control", "no-store");
@@ -22,7 +23,12 @@ function protectCheckerResponse(response: Response): Response {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "DENY");
   // Only a production-mode release is indexable. Preserve any upstream noindex policy.
-  if (!import.meta.env.PROD || import.meta.env.MODE !== "production" || response.status >= 400)
+  if (
+    unlisted ||
+    !import.meta.env.PROD ||
+    import.meta.env.MODE !== "production" ||
+    response.status >= 400
+  )
     headers.set("X-Robots-Tag", "noindex, nofollow");
   return new Response(response.body, {
     status: response.status,
@@ -68,34 +74,40 @@ export default {
     } catch {
       /* Malformed paths never match a valid checker route. */
     }
-    const checker = path.replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase() === CHECKER_PATH;
-    if (checker) {
+    const normalized = path.replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase();
+    const privatePath =
+      normalized === CHECKER_PATH ? CHECKER_PATH : normalized === SALARY_PATH ? SALARY_PATH : null;
+    if (privatePath) {
+      const protect = (response: Response) =>
+        protectCheckerResponse(response, privatePath === SALARY_PATH);
+      const unavailable =
+        privatePath === SALARY_PATH
+          ? "The calculator is temporarily unavailable."
+          : "The checker is temporarily unavailable.";
       // Never pass submitted bodies or arbitrary query strings into SSR.
       if (request.method !== "GET" && request.method !== "HEAD")
-        return protectCheckerResponse(
-          new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }),
-        );
-      if (url.search || url.pathname !== CHECKER_PATH)
-        return protectCheckerResponse(
+        return protect(new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }));
+      if (url.search || url.pathname !== privatePath)
+        return protect(
           new Response(null, {
             status: 303,
-            headers: { Location: CHECKER_PATH },
+            headers: { Location: privatePath },
           }),
         );
       try {
         const handler = await getServerEntry();
         const response = await handler.fetch(request, env, ctx);
-        return protectCheckerResponse(
+        return protect(
           response.status >= 500
-            ? new Response("The checker is temporarily unavailable.", {
+            ? new Response(unavailable, {
                 status: 500,
                 headers: { "content-type": "text/plain; charset=utf-8" },
               })
             : response,
         );
       } catch {
-        return protectCheckerResponse(
-          new Response("The checker is temporarily unavailable.", {
+        return protect(
+          new Response(unavailable, {
             status: 500,
             headers: { "content-type": "text/plain; charset=utf-8" },
           }),
