@@ -4,13 +4,22 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: "Privacy Policy — Career Alerts" },
-      { name: "description", content: "How Career Alerts handles your data and protects your privacy." },
+      {
+        name: "description",
+        content: "How Career Alerts handles your data and protects your privacy.",
+      },
       { property: "og:title", content: "Privacy Policy — Career Alerts" },
-      { property: "og:description", content: "How Career Alerts handles your data and protects your privacy." },
+      {
+        property: "og:description",
+        content: "How Career Alerts handles your data and protects your privacy.",
+      },
       { property: "og:url", content: "https://careeralerts.co.in/privacy" },
       { property: "og:image", content: "https://careeralerts.co.in/og-image.jpg" },
       { name: "twitter:title", content: "Privacy Policy — Career Alerts" },
-      { name: "twitter:description", content: "How Career Alerts handles your data and protects your privacy." },
+      {
+        name: "twitter:description",
+        content: "How Career Alerts handles your data and protects your privacy.",
+      },
       { name: "twitter:image", content: "https://careeralerts.co.in/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: "https://careeralerts.co.in/privacy" }],
@@ -43,6 +52,27 @@ export const Route = createFileRoute("/privacy")({
         <p>
           Browser extensions, browser-managed information and compromised devices are outside the
           application&apos;s control. Use a trusted device and review extracted results carefully.
+        </p>
+        <h2>Free Cover Letter Builder</h2>
+        <p>
+          No account is required. Candidate information and cover letters are processed locally in
+          your browser using deterministic templates, without external AI processing. Personal
+          inputs and generated letters are held in application memory during use and are not
+          intentionally stored or transmitted by the application.
+        </p>
+        <p>
+          The builder document excludes advertising, analytics and third-party error reporting.
+          Basic framework scroll-restoration metadata may exist in Session Storage; it does not
+          contain your candidate information or letters.
+        </p>
+        <p>
+          Start New clears the application&apos;s input and draft state. Downloaded files, saved or
+          printed documents and operating-system clipboard contents remain outside application reset
+          control. Delete or clear those copies yourself when necessary.
+        </p>
+        <p>
+          Browser extensions, browser-managed information and device security are outside the
+          application&apos;s control. Use a trusted device and review your letter before sharing it.
         </p>
       </div>
     </div>

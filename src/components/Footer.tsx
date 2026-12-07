@@ -105,6 +105,11 @@ export function Footer() {
                 ATS Resume Checker
               </a>
             </li>
+            <li>
+              <a href="/tools/cover-letter-generator" className="hover:text-primary">
+                Free Cover Letter Builder
+              </a>
+            </li>
             {[
               { hash: "career-tools", label: "Career tools" },
               { hash: "interview-preparation", label: "Interview preparation" },

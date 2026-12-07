@@ -978,7 +978,7 @@ test("production checker preserves upstream noindex and never indexes error resp
   }
 });
 
-test("homepage activates only the free ATS card and retains coming-soon previews", async () => {
+test("homepage preserves the active ATS card and salary coming-soon preview", async () => {
   const source = read("../../routes/index.tsx");
   const ast = ts.createSourceFile(
     "index.tsx",
@@ -1027,10 +1027,12 @@ test("homepage activates only the free ATS card and retains coming-soon previews
   assert.equal(visit(cards[0], (node) => node.type === "a" && node.props.href === path).length, 1);
   assert.match(JSON.stringify(cards[0]), /Available Now|Check Your Resume/);
   assert.doesNotMatch(JSON.stringify(cards[0]), /Coming soon/);
-  for (const card of cards.slice(1)) {
-    assert.match(JSON.stringify(card), /Coming soon/);
-    assert.equal(visit(card, (node) => node.type === "a").length, 0);
-  }
+  const salaryCards = cards.filter((item) =>
+    JSON.stringify(item).includes("In-hand salary calculator"),
+  );
+  assert.equal(salaryCards.length, 1);
+  assert.match(JSON.stringify(salaryCards[0]), /Coming soon/);
+  assert.equal(visit(salaryCards[0], (node) => node.type === "a").length, 0);
   assert.doesNotMatch(
     visit(tree, (node) => node.type === "section-heading")[0].props.description,
     /not available to use yet|These tools are coming soon/,

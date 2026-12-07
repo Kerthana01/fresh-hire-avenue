@@ -10,7 +10,10 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const [jobs, cats] = await Promise.all([
-          supabaseAdmin.from("jobs").select("slug,updated_at,company_name,category_id").eq("is_published", true),
+          supabaseAdmin
+            .from("jobs")
+            .select("slug,updated_at,company_name,category_id")
+            .eq("is_published", true),
           supabaseAdmin.from("categories").select("id,slug"),
         ]);
 
@@ -26,6 +29,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/", priority: "1.0", changefreq: "daily" },
           { path: "/jobs", priority: "0.9", changefreq: "daily" },
           { path: "/tools/ats-resume-checker", priority: "0.8", changefreq: "monthly" },
+          { path: "/tools/cover-letter-generator", priority: "0.8", changefreq: "monthly" },
           { path: "/about", priority: "0.5", changefreq: "monthly" },
           { path: "/contact", priority: "0.5", changefreq: "monthly" },
           { path: "/editorial-policy", priority: "0.4", changefreq: "yearly" },
@@ -41,22 +45,24 @@ export const Route = createFileRoute("/sitemap.xml")({
             priority: s.priority,
           })),
           // Categories with no published jobs are noindexed, so keep them out of the sitemap.
-          ...((cats.data ?? []).filter((c) => activeCategoryIds.has(c.id)).map((c) => ({
-            loc: `${BASE_URL}/categories/${c.slug}`,
-            changefreq: "weekly",
-            priority: "0.7",
-          }))),
+          ...(cats.data ?? [])
+            .filter((c) => activeCategoryIds.has(c.id))
+            .map((c) => ({
+              loc: `${BASE_URL}/categories/${c.slug}`,
+              changefreq: "weekly",
+              priority: "0.7",
+            })),
           ...companySlugs.map((s) => ({
             loc: `${BASE_URL}/company/${s}`,
             changefreq: "weekly",
             priority: "0.7",
           })),
-          ...((jobs.data ?? []).map((j) => ({
+          ...(jobs.data ?? []).map((j) => ({
             loc: `${BASE_URL}/jobs/${j.slug}`,
             lastmod: j.updated_at,
             changefreq: "weekly",
             priority: "0.8",
-          }))),
+          })),
         ];
 
         const xml = [
@@ -70,7 +76,9 @@ export const Route = createFileRoute("/sitemap.xml")({
               `    <changefreq>${e.changefreq}</changefreq>`,
               `    <priority>${e.priority}</priority>`,
               "  </url>",
-            ].filter(Boolean).join("\n"),
+            ]
+              .filter(Boolean)
+              .join("\n"),
           ),
           `</urlset>`,
         ].join("\n");

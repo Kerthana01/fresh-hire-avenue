@@ -18,6 +18,16 @@ import { organizationSchema, safeJsonLd } from "@/lib/seo-schema";
 const GA_MEASUREMENT_ID = "G-4WMDBM31QK";
 const CHECKER_PATH = "/tools/ats-resume-checker";
 const SALARY_PATH = "/tools/in-hand-salary-calculator";
+const COVER_PATH = "/tools/cover-letter-generator";
+const isCoverPath = (path: string) => {
+  try {
+    return (
+      decodeURIComponent(path).replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase() === COVER_PATH
+    );
+  } catch {
+    return false;
+  }
+};
 const isSalaryPath = (path: string) => {
   try {
     return (
@@ -42,7 +52,8 @@ const isGaExcludedPath = (path: string) =>
   path.startsWith("/admin") ||
   path.startsWith("/auth") ||
   isCheckerPath(path) ||
-  isSalaryPath(path);
+  isSalaryPath(path) ||
+  isCoverPath(path);
 
 // Importing shared auth/UI eagerly initializes its SDK. Keep the ordinary shell
 // behind a lazy boundary that is never rendered in a checker document.
@@ -74,7 +85,10 @@ const WebsiteShell = lazy(async () => {
   };
 });
 
-function CheckerShell({ salary = false }: { salary?: boolean } = {}) {
+function CheckerShell({
+  salary = false,
+  coverLetter = false,
+}: { salary?: boolean; coverLetter?: boolean } = {}) {
   const { theme, toggle } = useCheckerTheme();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -104,7 +118,12 @@ function CheckerShell({ salary = false }: { salary?: boolean } = {}) {
         <Outlet />
       </main>
       <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">
-        {salary ? "Private salary calculation" : "Private text analysis"} ·{" "}
+        {coverLetter
+          ? "Private cover letter builder"
+          : salary
+            ? "Private salary calculation"
+            : "Private text analysis"}{" "}
+        ·{" "}
         <a className="underline" href="/privacy">
           Privacy policy
         </a>{" "}
@@ -159,8 +178,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
       if (
         isCheckerPath(pathname) ||
         isSalaryPath(pathname) ||
+        isCoverPath(pathname) ||
         document.documentElement.dataset.resumeChecker === "true" ||
-        document.documentElement.dataset.salaryCalculator === "true"
+        document.documentElement.dataset.salaryCalculator === "true" ||
+        document.documentElement.dataset.coverLetterBuilder === "true"
       )
         return;
       // Classify only; messages, stacks, causes and custom properties stay private.
@@ -257,17 +278,27 @@ function RootShell({ children }: { children: ReactNode }) {
       ? isSalaryPath(pathname)
       : document.documentElement.dataset.salaryCalculator === "true",
   );
+  const [coverDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isCoverPath(pathname)
+      : document.documentElement.dataset.coverLetterBuilder === "true",
+  );
   const showAdSense =
-    import.meta.env.PROD && !checkerDocument && !salaryDocument && !isGaExcludedPath(pathname);
+    import.meta.env.PROD &&
+    !checkerDocument &&
+    !salaryDocument &&
+    !coverDocument &&
+    !isGaExcludedPath(pathname);
 
   return (
     <html
       lang="en"
       data-resume-checker={checkerDocument ? "true" : undefined}
       data-salary-calculator={salaryDocument ? "true" : undefined}
+      data-cover-letter-builder={coverDocument ? "true" : undefined}
     >
       <head>
-        {(checkerDocument || salaryDocument) && (
+        {(checkerDocument || salaryDocument || coverDocument) && (
           <meta
             httpEquiv="Content-Security-Policy"
             content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"
@@ -305,17 +336,37 @@ function RootComponent() {
       : document.documentElement.dataset.salaryCalculator === "true",
   );
   const salaryPath = isSalaryPath(pathname);
+  const [coverDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isCoverPath(pathname)
+      : document.documentElement.dataset.coverLetterBuilder === "true",
+  );
+  const coverPath = isCoverPath(pathname);
 
   // A client-side route transition cannot unload previously executed scripts.
   // Render no private inputs until a full document navigation has completed.
   useEffect(() => {
-    if (checkerPath !== checkerDocument || salaryPath !== salaryDocument)
-      window.location.replace(checkerPath ? CHECKER_PATH : salaryPath ? SALARY_PATH : pathname);
-  }, [checkerPath, checkerDocument, salaryPath, salaryDocument, pathname]);
+    if (
+      checkerPath !== checkerDocument ||
+      salaryPath !== salaryDocument ||
+      coverPath !== coverDocument
+    )
+      window.location.replace(
+        checkerPath ? CHECKER_PATH : salaryPath ? SALARY_PATH : coverPath ? COVER_PATH : pathname,
+      );
+  }, [
+    checkerPath,
+    checkerDocument,
+    salaryPath,
+    salaryDocument,
+    coverPath,
+    coverDocument,
+    pathname,
+  ]);
 
   useEffect(() => {
     if (!import.meta.env.PROD) return;
-    if (checkerDocument || salaryDocument) return;
+    if (checkerDocument || salaryDocument || coverDocument) return;
     if (typeof window === "undefined") return;
     if (isGaExcludedPath(pathname)) return;
 
@@ -349,9 +400,13 @@ function RootComponent() {
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [pathname, checkerDocument, salaryDocument]);
+  }, [pathname, checkerDocument, salaryDocument, coverDocument]);
 
-  if (checkerPath !== checkerDocument || salaryPath !== salaryDocument)
+  if (
+    checkerPath !== checkerDocument ||
+    salaryPath !== salaryDocument ||
+    coverPath !== coverDocument
+  )
     return (
       <p role="status" className="p-8">
         Opening a separate document…
@@ -359,6 +414,7 @@ function RootComponent() {
     );
   if (checkerDocument) return <CheckerShell />;
   if (salaryDocument) return <CheckerShell salary />;
+  if (coverDocument) return <CheckerShell coverLetter />;
 
   return (
     <QueryClientProvider client={queryClient}>

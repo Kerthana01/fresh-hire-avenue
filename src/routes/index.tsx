@@ -318,7 +318,7 @@ function CareerToolsSection() {
         <SectionHeading
           eyebrow="Built for your next step"
           title="Career tools for your next step"
-          description="Try our free resume checker today, and explore the career tools we are building next."
+          description="Check your resume, create a cover letter for free, and explore the career tools we are building next."
         />
         <div className="grid gap-4 md:grid-cols-3">
           {[
@@ -336,9 +336,9 @@ function CareerToolsSection() {
             },
             {
               Icon: PenLine,
-              title: "AI cover letter generator",
-              text: "Create a starting point for a cover letter tailored to the role you want.",
-              available: false,
+              title: "Free Cover Letter Builder",
+              text: "Create a personalized professional cover letter for your next job application. Edit, copy, print or download your letter for free.",
+              available: true,
             },
           ].map(({ Icon, title, text, available }) => (
             <article key={title} className="rounded-xl border border-border bg-card p-5 sm:p-6">
@@ -361,9 +361,15 @@ function CareerToolsSection() {
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
               {available && (
                 <Button asChild className="mt-5">
-                  <a href="/tools/ats-resume-checker">
-                    Check Your Resume <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                  {title === "Free Cover Letter Builder" ? (
+                    <a href="/tools/cover-letter-generator">
+                      Create Cover Letter <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <a href="/tools/ats-resume-checker">
+                      Check Your Resume <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
                 </Button>
               )}
             </article>

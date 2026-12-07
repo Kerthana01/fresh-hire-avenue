@@ -27,6 +27,7 @@ import { Route as CompanySlugRouteImport } from './routes/company.$slug'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
 import { Route as ToolsAtsResumeCheckerRouteImport } from './routes/tools.ats-resume-checker'
+import { Route as ToolsCoverLetterGeneratorRouteImport } from './routes/tools.cover-letter-generator'
 import { Route as ToolsInHandSalaryCalculatorRouteImport } from './routes/tools.in-hand-salary-calculator'
 import { Route as AdminJobsIndexRouteImport } from './routes/admin.jobs.index'
 import { Route as AdminJobsIdRouteImport } from './routes/admin.jobs.$id'
@@ -122,6 +123,12 @@ const ToolsAtsResumeCheckerRoute = ToolsAtsResumeCheckerRouteImport.update({
   path: '/tools/ats-resume-checker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsCoverLetterGeneratorRoute =
+  ToolsCoverLetterGeneratorRouteImport.update({
+    id: '/tools/cover-letter-generator',
+    path: '/tools/cover-letter-generator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ToolsInHandSalaryCalculatorRoute =
   ToolsInHandSalaryCalculatorRouteImport.update({
     id: '/tools/in-hand-salary-calculator',
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/company/$slug': typeof CompanySlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
+  '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin/': typeof AdminIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -184,6 +192,7 @@ export interface FileRoutesByTo {
   '/company/$slug': typeof CompanySlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
+  '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin': typeof AdminIndexRoute
   '/jobs': typeof JobsIndexRoute
@@ -209,6 +218,7 @@ export interface FileRoutesById {
   '/company/$slug': typeof CompanySlugRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
+  '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin/': typeof AdminIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/company/$slug'
     | '/jobs/$slug'
     | '/tools/ats-resume-checker'
+    | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin/'
     | '/jobs/'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/company/$slug'
     | '/jobs/$slug'
     | '/tools/ats-resume-checker'
+    | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin'
     | '/jobs'
@@ -282,6 +294,7 @@ export interface FileRouteTypes {
     | '/company/$slug'
     | '/jobs/$slug'
     | '/tools/ats-resume-checker'
+    | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin/'
     | '/jobs/'
@@ -305,6 +318,7 @@ export interface RootRouteChildren {
   CompanySlugRoute: typeof CompanySlugRoute
   JobsSlugRoute: typeof JobsSlugRoute
   ToolsAtsResumeCheckerRoute: typeof ToolsAtsResumeCheckerRoute
+  ToolsCoverLetterGeneratorRoute: typeof ToolsCoverLetterGeneratorRoute
   ToolsInHandSalaryCalculatorRoute: typeof ToolsInHandSalaryCalculatorRoute
   JobsIndexRoute: typeof JobsIndexRoute
 }
@@ -437,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsAtsResumeCheckerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/cover-letter-generator': {
+      id: '/tools/cover-letter-generator'
+      path: '/tools/cover-letter-generator'
+      fullPath: '/tools/cover-letter-generator'
+      preLoaderRoute: typeof ToolsCoverLetterGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/in-hand-salary-calculator': {
       id: '/tools/in-hand-salary-calculator'
       path: '/tools/in-hand-salary-calculator'
@@ -503,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompanySlugRoute: CompanySlugRoute,
   JobsSlugRoute: JobsSlugRoute,
   ToolsAtsResumeCheckerRoute: ToolsAtsResumeCheckerRoute,
+  ToolsCoverLetterGeneratorRoute: ToolsCoverLetterGeneratorRoute,
   ToolsInHandSalaryCalculatorRoute: ToolsInHandSalaryCalculatorRoute,
   JobsIndexRoute: JobsIndexRoute,
 }

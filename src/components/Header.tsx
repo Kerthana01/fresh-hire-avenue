@@ -72,6 +72,15 @@ export function Header() {
                       Free · Local browser processing
                     </span>
                   </a>
+                  <a
+                    href="/tools/cover-letter-generator"
+                    className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    Free Cover Letter Builder
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                      Free · Template-based · No account required
+                    </span>
+                  </a>
                   <Link
                     to="/"
                     hash="career-tools"
@@ -173,13 +182,22 @@ export function Header() {
                       )}
                     </Link>
                     {n.hash === "career-tools" && (
-                      <a
-                        href="/tools/ats-resume-checker"
-                        onClick={() => setMenuOpen(false)}
-                        className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
-                      >
-                        ATS Resume Checker
-                      </a>
+                      <>
+                        <a
+                          href="/tools/ats-resume-checker"
+                          onClick={() => setMenuOpen(false)}
+                          className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          ATS Resume Checker
+                        </a>
+                        <a
+                          href="/tools/cover-letter-generator"
+                          onClick={() => setMenuOpen(false)}
+                          className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          Free Cover Letter Builder
+                        </a>
+                      </>
                     )}
                   </div>
                 ))}
