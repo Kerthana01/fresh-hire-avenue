@@ -19,6 +19,17 @@ const GA_MEASUREMENT_ID = "G-4WMDBM31QK";
 const CHECKER_PATH = "/tools/ats-resume-checker";
 const SALARY_PATH = "/tools/in-hand-salary-calculator";
 const COVER_PATH = "/tools/cover-letter-generator";
+const isDashboardPath = (path: string) => {
+  try {
+    const normalized = decodeURIComponent(path)
+      .replace(/\/+/g, "/")
+      .replace(/\/+$/, "")
+      .toLowerCase();
+    return normalized === "/dashboard" || normalized.startsWith("/dashboard/");
+  } catch {
+    return false;
+  }
+};
 const isCoverPath = (path: string) => {
   try {
     return (
@@ -51,6 +62,7 @@ const isCheckerPath = (path: string) => {
 const isGaExcludedPath = (path: string) =>
   path.startsWith("/admin") ||
   path.startsWith("/auth") ||
+  isDashboardPath(path) ||
   isCheckerPath(path) ||
   isSalaryPath(path) ||
   isCoverPath(path);
@@ -58,6 +70,13 @@ const isGaExcludedPath = (path: string) =>
 // Importing shared auth/UI eagerly initializes its SDK. Keep the ordinary shell
 // behind a lazy boundary that is never rendered in a checker document.
 const WebsiteShell = lazy(async () => {
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.careerDashboard === "true"
+  ) {
+    const { DashboardWorkspace } = await import("@/components/dashboard/DashboardWorkspace");
+    return { default: DashboardWorkspace };
+  }
   const [{ AuthProvider }, { Header }, { Footer }, { Toaster }, { WhatsAppFloatingButton }] =
     await Promise.all([
       import("@/lib/auth"),
@@ -179,6 +198,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
         isCheckerPath(pathname) ||
         isSalaryPath(pathname) ||
         isCoverPath(pathname) ||
+        isDashboardPath(pathname) ||
+        document.documentElement.dataset.careerDashboard === "true" ||
         document.documentElement.dataset.resumeChecker === "true" ||
         document.documentElement.dataset.salaryCalculator === "true" ||
         document.documentElement.dataset.coverLetterBuilder === "true"
@@ -268,6 +289,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [dashboardDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isDashboardPath(pathname)
+      : document.documentElement.dataset.careerDashboard === "true",
+  );
   const [checkerDocument] = useState(() =>
     typeof document === "undefined"
       ? isCheckerPath(pathname)
@@ -288,6 +314,7 @@ function RootShell({ children }: { children: ReactNode }) {
     !checkerDocument &&
     !salaryDocument &&
     !coverDocument &&
+    !dashboardDocument &&
     !isGaExcludedPath(pathname);
 
   return (
@@ -296,8 +323,15 @@ function RootShell({ children }: { children: ReactNode }) {
       data-resume-checker={checkerDocument ? "true" : undefined}
       data-salary-calculator={salaryDocument ? "true" : undefined}
       data-cover-letter-builder={coverDocument ? "true" : undefined}
+      data-career-dashboard={dashboardDocument ? "true" : undefined}
     >
       <head>
+        {dashboardDocument && (
+          <meta
+            httpEquiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws://127.0.0.1:8080 https://vaaotbjrtndrtijfsfqs.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'"
+          />
+        )}
         {(checkerDocument || salaryDocument || coverDocument) && (
           <meta
             httpEquiv="Content-Security-Policy"
@@ -324,6 +358,12 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [dashboardDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isDashboardPath(pathname)
+      : document.documentElement.dataset.careerDashboard === "true",
+  );
+  const dashboardPath = isDashboardPath(pathname);
   const [checkerDocument] = useState(() =>
     typeof document === "undefined"
       ? isCheckerPath(pathname)
@@ -349,7 +389,8 @@ function RootComponent() {
     if (
       checkerPath !== checkerDocument ||
       salaryPath !== salaryDocument ||
-      coverPath !== coverDocument
+      coverPath !== coverDocument ||
+      dashboardPath !== dashboardDocument
     )
       window.location.replace(
         checkerPath ? CHECKER_PATH : salaryPath ? SALARY_PATH : coverPath ? COVER_PATH : pathname,
@@ -362,11 +403,13 @@ function RootComponent() {
     coverPath,
     coverDocument,
     pathname,
+    dashboardPath,
+    dashboardDocument,
   ]);
 
   useEffect(() => {
     if (!import.meta.env.PROD) return;
-    if (checkerDocument || salaryDocument || coverDocument) return;
+    if (checkerDocument || salaryDocument || coverDocument || dashboardDocument) return;
     if (typeof window === "undefined") return;
     if (isGaExcludedPath(pathname)) return;
 
@@ -400,12 +443,13 @@ function RootComponent() {
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [pathname, checkerDocument, salaryDocument, coverDocument]);
+  }, [pathname, checkerDocument, salaryDocument, coverDocument, dashboardDocument]);
 
   if (
     checkerPath !== checkerDocument ||
     salaryPath !== salaryDocument ||
-    coverPath !== coverDocument
+    coverPath !== coverDocument ||
+    dashboardPath !== dashboardDocument
   )
     return (
       <p role="status" className="p-8">
@@ -415,6 +459,7 @@ function RootComponent() {
   if (checkerDocument) return <CheckerShell />;
   if (salaryDocument) return <CheckerShell salary />;
   if (coverDocument) return <CheckerShell coverLetter />;
+  if (dashboardDocument) return <DashboardDocument />;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -430,5 +475,28 @@ function RootComponent() {
         </Suspense>
       </ThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+// Match the static server shell during hydration; private queries never run in SSR.
+function DashboardDocument() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted)
+    return (
+      <p role="status" className="p-8">
+        Opening private dashboard…
+      </p>
+    );
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="p-8">
+          Loading private workspace…
+        </p>
+      }
+    >
+      <WebsiteShell />
+    </Suspense>
   );
 }

@@ -12,6 +12,22 @@ let serverEntryPromise: Promise<ServerEntry> | undefined;
 const CHECKER_PATH = "/tools/ats-resume-checker";
 const SALARY_PATH = "/tools/in-hand-salary-calculator";
 const COVER_PATH = "/tools/cover-letter-generator";
+const DASHBOARD_CSP =
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws://127.0.0.1:8080 https://vaaotbjrtndrtijfsfqs.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; frame-ancestors 'none'";
+function protectDashboardResponse(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("Content-Security-Policy", DASHBOARD_CSP);
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Robots-Tag", "noindex, nofollow");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 // No reporting endpoint: even CSP violation reports must not carry private data.
 const CHECKER_CSP =
   "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:; frame-ancestors 'none'";
@@ -76,6 +92,34 @@ export default {
       /* Malformed paths never match a valid checker route. */
     }
     const normalized = path.replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase();
+    if (normalized === "/dashboard" || normalized.startsWith("/dashboard/")) {
+      const protect = protectDashboardResponse;
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return protect(new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }));
+      if (url.search || url.pathname !== normalized)
+        return protect(new Response(null, { status: 303, headers: { Location: normalized } }));
+      // Authenticated dashboard access is development-only; production remains blocked.
+      if (
+        !import.meta.env.DEV ||
+        import.meta.env.MODE !== "development" ||
+        url.hostname !== "127.0.0.1" ||
+        url.port !== "8080"
+      )
+        return protect(new Response("Dashboard access is not activated.", { status: 403 }));
+      try {
+        const handler = await getServerEntry();
+        const response = await handler.fetch(request, env, ctx);
+        return protect(
+          response.status >= 500
+            ? new Response("The private dashboard is temporarily unavailable.", { status: 500 })
+            : response,
+        );
+      } catch {
+        return protect(
+          new Response("The private dashboard is temporarily unavailable.", { status: 500 }),
+        );
+      }
+    }
     const privatePath =
       normalized === CHECKER_PATH
         ? CHECKER_PATH

@@ -14,6 +14,99 @@ export type Database = {
   }
   public: {
     Tables: {
+      user_profiles: {
+        Row: {
+          user_id: string
+          display_name: string | null
+          career_level: string | null
+          preferred_roles: string | null
+          preferred_locations: string | null
+          skills: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          display_name?: string | null
+          career_level?: string | null
+          preferred_roles?: string | null
+          preferred_locations?: string | null
+          skills?: string | null
+        }
+        Update: {
+          display_name?: string | null
+          career_level?: string | null
+          preferred_roles?: string | null
+          preferred_locations?: string | null
+          skills?: string | null
+        }
+        Relationships: []
+      }
+      saved_jobs: {
+        Row: { user_id: string; job_id: string; created_at: string }
+        Insert: { user_id: string; job_id: string }
+        Update: { [_ in never]: never }
+        Relationships: []
+      }
+      job_applications: {
+        Row: {
+          id: string
+          user_id: string
+          job_id: string | null
+          job_title: string
+          company_name: string
+          application_date: string | null
+          status:
+            | "saved"
+            | "applied"
+            | "shortlisted"
+            | "interview_scheduled"
+            | "offer_received"
+            | "accepted"
+            | "rejected"
+            | "withdrawn"
+          interview_at: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          user_id: string
+          job_id?: string | null
+          job_title: string
+          company_name: string
+          application_date?: string | null
+          status?:
+            | "saved"
+            | "applied"
+            | "shortlisted"
+            | "interview_scheduled"
+            | "offer_received"
+            | "accepted"
+            | "rejected"
+            | "withdrawn"
+          interview_at?: string | null
+          notes?: string | null
+        }
+        Update: {
+          job_title?: string
+          company_name?: string
+          application_date?: string | null
+          status?:
+            | "saved"
+            | "applied"
+            | "shortlisted"
+            | "interview_scheduled"
+            | "offer_received"
+            | "accepted"
+            | "rejected"
+            | "withdrawn"
+          interview_at?: string | null
+          notes?: string | null
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -180,7 +273,21 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      dashboard_published_jobs: {
+        Row: {
+          id: string
+          slug: string
+          company_name: string
+          company_logo: string | null
+          job_title: string
+          location: string | null
+          experience: string | null
+          salary: string | null
+          created_at: string
+          is_featured: boolean
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
