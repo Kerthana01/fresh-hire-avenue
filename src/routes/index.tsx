@@ -318,9 +318,9 @@ function CareerToolsSection() {
         <SectionHeading
           eyebrow="Built for your next step"
           title="Career tools for your next step"
-          description="Check your resume, create a cover letter for free, and explore the career tools we are building next."
+          description="Check your resume, create a cover letter and prepare for interviews with free career tools."
         />
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             {
               Icon: FileText,
@@ -340,8 +340,18 @@ function CareerToolsSection() {
               text: "Create a personalized professional cover letter for your next job application. Edit, copy, print or download your letter for free.",
               available: true,
             },
+            {
+              Icon: BookOpen,
+              title: "Interview Preparation",
+              text: "Prepare for free with HR and technical interview questions, aptitude practice and self-guided mock interviews. No account required.",
+              available: true,
+            },
           ].map(({ Icon, title, text, available }) => (
-            <article key={title} className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <article
+              key={title}
+              id={title === "Interview Preparation" ? "interview-preparation" : undefined}
+              className={`rounded-xl border p-5 sm:p-6 ${title === "Interview Preparation" ? "border-primary/25 bg-secondary/40" : "border-border bg-card"}`}
+            >
               <div className="mb-5 flex items-center justify-between gap-2">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -361,7 +371,11 @@ function CareerToolsSection() {
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
               {available && (
                 <Button asChild className="mt-5">
-                  {title === "Free Cover Letter Builder" ? (
+                  {title === "Interview Preparation" ? (
+                    <Link to="/interview-preparation">
+                      Start Preparing <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  ) : title === "Free Cover Letter Builder" ? (
                     <a href="/tools/cover-letter-generator">
                       Create Cover Letter <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </a>
@@ -496,18 +510,29 @@ function CareerResourcesSection() {
       <SectionHeading
         eyebrow="Beyond the application"
         title="Build your career with confidence"
-        description="Explore our editorial approach and preview the career support we are planning."
+        description="Explore practical interview guides, our editorial approach and the career support we are planning."
       />
       <div className="grid gap-4 md:grid-cols-3">
-        <article id="interview-preparation" className="rounded-xl border border-border p-6">
+        <article className="rounded-xl border border-border p-6">
           <BookOpen className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />
-          <Badge variant="outline" className="mb-3 font-normal text-muted-foreground">
-            Coming soon
+          <Badge
+            variant="outline"
+            className="mb-3 border-primary/30 bg-secondary text-secondary-foreground"
+          >
+            Free guides
           </Badge>
-          <h3 className="text-lg font-semibold tracking-tight">Interview preparation</h3>
+          <h3 className="text-lg font-semibold tracking-tight">Interview preparation guides</h3>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Planned guides for technical rounds, common questions and confident conversations.
+            Build a focused preparation plan, structure genuine examples and explain your reasoning
+            clearly.
           </p>
+          <Link
+            to="/interview-preparation"
+            hash="guides"
+            className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary hover:underline"
+          >
+            Explore the guides <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </article>
         <article id="resume-services" className="rounded-xl border border-border p-6">
           <FileText className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />

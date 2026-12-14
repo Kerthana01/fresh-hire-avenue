@@ -60,6 +60,24 @@ export const Route = createFileRoute("/terms")({
           employer or recruitment service and does not make hiring decisions or submit applications
           on your behalf.
         </p>
+        <h2>Free Interview Preparation</h2>
+        <p>
+          Questions, examples and guides are provided for educational purposes. Sample HR answers
+          are fictional illustrations of answer structure, not qualifications or experiences you
+          should present as your own. Adapt your preparation to the actual role and use truthful
+          information.
+        </p>
+        <p>
+          Quiz feedback uses fixed correct answers and deterministic scoring. Mock interviews are
+          self-guided reflections, not AI-powered evaluations or measured assessments of
+          proficiency. Practice progress is temporary and refreshing the page clears it.
+        </p>
+        <p>
+          Content is not presented as any employer&apos;s actual interview questions. Preparation
+          and practice scores do not guarantee interviews, selection or employment. Technical
+          examples may depend on the language or database version identified in the material;
+          consult the linked documentation when applying them.
+        </p>
       </div>
     </div>
   ),

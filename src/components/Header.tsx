@@ -13,7 +13,7 @@ const NAV = [
   { to: "/jobs", hash: undefined, label: "Find Jobs", preview: false },
   { to: "/", hash: "companies", label: "Companies", preview: false },
   { to: "/", hash: "career-tools", label: "Career Tools", preview: false },
-  { to: "/", hash: "interview-preparation", label: "Interview Preparation", preview: true },
+  { to: "/interview-preparation", hash: undefined, label: "Interview Preparation", preview: false },
   { to: "/", hash: "resume-services", label: "Resume Services", preview: true },
 ] as const;
 
@@ -97,7 +97,10 @@ export function Header() {
                 hash={n.hash}
                 className="rounded-md px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground"
                 activeProps={{ className: "text-primary bg-secondary" }}
-                activeOptions={{ exact: true, includeHash: true }}
+                activeOptions={{
+                  exact: n.to !== "/interview-preparation",
+                  includeHash: n.to !== "/interview-preparation",
+                }}
               >
                 {n.label}
                 {n.preview && <span className="sr-only"> — coming soon preview</span>}
@@ -173,6 +176,11 @@ export function Header() {
                       hash={n.hash}
                       onClick={() => setMenuOpen(false)}
                       className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary hover:text-secondary-foreground"
+                      activeProps={{ className: "text-primary bg-secondary" }}
+                      activeOptions={{
+                        exact: n.to !== "/interview-preparation",
+                        includeHash: n.to !== "/interview-preparation",
+                      }}
                     >
                       {n.label}
                       {n.preview && (

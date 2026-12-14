@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { slugify } from "@/lib/slug";
+import { interviewSitemapPages } from "@/lib/interview/release";
 
 const BASE_URL = "https://careeralerts.co.in";
 
@@ -43,6 +44,12 @@ export const Route = createFileRoute("/sitemap.xml")({
             loc: `${BASE_URL}${s.path}`,
             changefreq: s.changefreq,
             priority: s.priority,
+          })),
+          ...interviewSitemapPages(import.meta.env).map((page) => ({
+            loc: `${BASE_URL}${page.path}`,
+            lastmod: page.reviewed,
+            changefreq: "monthly",
+            priority: "0.7",
           })),
           // Categories with no published jobs are noindexed, so keep them out of the sitemap.
           ...(cats.data ?? [])

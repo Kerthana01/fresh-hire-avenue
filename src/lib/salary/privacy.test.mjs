@@ -74,6 +74,7 @@ async function server({ fail = false, status = 200 } = {}) {
     {
       "./lib/error-capture": { consumeLastCapturedError: () => null },
       "./lib/error-page": { renderErrorPage: () => "ordinary" },
+      "./lib/interview/release": { interviewIndexable: () => false },
     },
     {
       globals: {

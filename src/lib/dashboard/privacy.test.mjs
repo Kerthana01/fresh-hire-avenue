@@ -60,6 +60,7 @@ async function server({ dev = false, fail = false, status = 200 } = {}) {
     {
       "./lib/error-capture": { consumeLastCapturedError: () => Error("PRIVATE_DETAIL") },
       "./lib/error-page": { renderErrorPage: () => "ordinary" },
+      "./lib/interview/release": { interviewIndexable: () => false },
     },
     {
       dev,

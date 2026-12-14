@@ -2,12 +2,29 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { interviewIndexable } from "./lib/interview/release";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
+
+function protectInterviewIndexing(response: Response, url: URL): Response {
+  const headers = new Headers(response.headers);
+  if (
+    response.status >= 400 ||
+    url.search ||
+    !interviewIndexable(url.pathname.replace(/\/$/, ""), import.meta.env)
+  )
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+  // Eligible responses retain upstream directives, including any upstream noindex.
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 const CHECKER_PATH = "/tools/ats-resume-checker";
 const SALARY_PATH = "/tools/in-hand-salary-calculator";
@@ -92,6 +109,8 @@ export default {
       /* Malformed paths never match a valid checker route. */
     }
     const normalized = path.replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase();
+    const isInterview =
+      normalized === "/interview-preparation" || normalized.startsWith("/interview-preparation/");
     if (normalized === "/dashboard" || normalized.startsWith("/dashboard/")) {
       const protect = protectDashboardResponse;
       if (request.method !== "GET" && request.method !== "HEAD")
@@ -170,13 +189,15 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalizedResponse = await normalizeCatastrophicSsrResponse(response);
+      return isInterview ? protectInterviewIndexing(normalizedResponse, url) : normalizedResponse;
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
+      const response = new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
+      return isInterview ? protectInterviewIndexing(response, url) : response;
     }
   },
 };

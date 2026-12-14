@@ -74,6 +74,24 @@ export const Route = createFileRoute("/privacy")({
           Browser extensions, browser-managed information and device security are outside the
           application&apos;s control. Use a trusted device and review your letter before sharing it.
         </p>
+        <h2>Free Interview Preparation</h2>
+        <p>
+          No account is required. Reviewed-question markers, fixed-choice quiz responses and mock
+          interview self-ratings are kept temporarily in browser memory while you use the
+          preparation section. Refreshing the page or choosing Reset all practice clears this
+          progress. It is not saved to an account or intentionally persisted in Local Storage,
+          Session Storage or IndexedDB.
+        </p>
+        <p>
+          We do not collect personal interview answers or audio/video recordings. Mock interviews
+          are self-guided, not AI-powered evaluations. The practice feature does not intentionally
+          transmit or log your practice responses, self-ratings or progress.
+        </p>
+        <p>
+          Interview preparation uses the ordinary website layout. Normal website and framework
+          activity is separate from practice progress. Existing protections for the isolated ATS
+          Resume Checker and Free Cover Letter Builder remain unchanged.
+        </p>
       </div>
     </div>
   ),

@@ -83,6 +83,7 @@ async function serverFixture({ fail = false, status = 200, env, robots } = {}) {
         consumeLastCapturedError: () => new Error("SYNTHETIC_PRIVATE_CAUSE"),
       },
       "./lib/error-page": { renderErrorPage: () => "Ordinary error page" },
+      "./lib/interview/release": { interviewIndexable: () => false },
     },
     {
       ...(env ? { env } : {}),
@@ -996,6 +997,8 @@ test("homepage preserves the active ATS card and salary coming-soon preview", as
     FileText: "file-icon",
     Calculator: "calculator-icon",
     PenLine: "pen-icon",
+    BookOpen: "book-icon",
+    Link: "link",
     ArrowRight: "arrow-icon",
     Badge: "badge",
     Button: "button",
@@ -1023,7 +1026,7 @@ test("homepage preserves the active ATS card and salary coming-soon preview", as
   await module.evaluate();
   const tree = module.namespace.CareerToolsSection();
   const cards = visit(tree, (node) => node.type === "article");
-  assert.equal(cards.length, 3);
+  assert.equal(cards.length, 4);
   assert.equal(visit(cards[0], (node) => node.type === "a" && node.props.href === path).length, 1);
   assert.match(JSON.stringify(cards[0]), /Available Now|Check Your Resume/);
   assert.doesNotMatch(JSON.stringify(cards[0]), /Coming soon/);
@@ -1075,6 +1078,7 @@ test("sitemap includes exactly one canonical checker URL without changing publis
     {
       "@tanstack/react-router": { createFileRoute: () => (options) => options },
       "@/lib/slug": { slugify: (value) => value.toLowerCase() },
+      "@/lib/interview/release": { interviewSitemapPages: () => [] },
     },
     {
       globals: { Response },

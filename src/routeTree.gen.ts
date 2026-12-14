@@ -17,6 +17,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as EditorialPolicyRouteImport } from './routes/editorial-policy'
+import { Route as InterviewPreparationRouteImport } from './routes/interview-preparation'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -30,6 +31,10 @@ import { Route as DashboardApplicationsRouteImport } from './routes/dashboard.ap
 import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
 import { Route as DashboardSavedJobsRouteImport } from './routes/dashboard.saved-jobs'
 import { Route as DashboardToolsRouteImport } from './routes/dashboard.tools'
+import { Route as InterviewPreparationIndexRouteImport } from './routes/interview-preparation.index'
+import { Route as InterviewPreparationAptitudeRouteImport } from './routes/interview-preparation.aptitude'
+import { Route as InterviewPreparationHrRouteImport } from './routes/interview-preparation.hr'
+import { Route as InterviewPreparationMockInterviewRouteImport } from './routes/interview-preparation.mock-interview'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsSlugRouteImport } from './routes/jobs.$slug'
 import { Route as ToolsAtsResumeCheckerRouteImport } from './routes/tools.ats-resume-checker'
@@ -38,6 +43,9 @@ import { Route as ToolsInHandSalaryCalculatorRouteImport } from './routes/tools.
 import { Route as AdminJobsIndexRouteImport } from './routes/admin.jobs.index'
 import { Route as AdminJobsIdRouteImport } from './routes/admin.jobs.$id'
 import { Route as AdminJobsNewRouteImport } from './routes/admin.jobs.new'
+import { Route as InterviewPreparationGuidesSlugRouteImport } from './routes/interview-preparation.guides.$slug'
+import { Route as InterviewPreparationRolesRoleRouteImport } from './routes/interview-preparation.roles.$role'
+import { Route as InterviewPreparationTechnicalSubjectRouteImport } from './routes/interview-preparation.technical.$subject'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -77,6 +85,11 @@ const DisclaimerRoute = DisclaimerRouteImport.update({
 const EditorialPolicyRoute = EditorialPolicyRouteImport.update({
   id: '/editorial-policy',
   path: '/editorial-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InterviewPreparationRoute = InterviewPreparationRouteImport.update({
+  id: '/interview-preparation',
+  path: '/interview-preparation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -144,6 +157,29 @@ const DashboardToolsRoute = DashboardToolsRouteImport.update({
   path: '/tools',
   getParentRoute: () => DashboardRoute,
 } as any)
+const InterviewPreparationIndexRoute =
+  InterviewPreparationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => InterviewPreparationRoute,
+  } as any)
+const InterviewPreparationAptitudeRoute =
+  InterviewPreparationAptitudeRouteImport.update({
+    id: '/aptitude',
+    path: '/aptitude',
+    getParentRoute: () => InterviewPreparationRoute,
+  } as any)
+const InterviewPreparationHrRoute = InterviewPreparationHrRouteImport.update({
+  id: '/hr',
+  path: '/hr',
+  getParentRoute: () => InterviewPreparationRoute,
+} as any)
+const InterviewPreparationMockInterviewRoute =
+  InterviewPreparationMockInterviewRouteImport.update({
+    id: '/mock-interview',
+    path: '/mock-interview',
+    getParentRoute: () => InterviewPreparationRoute,
+  } as any)
 const JobsIndexRoute = JobsIndexRouteImport.update({
   id: '/jobs/',
   path: '/jobs/',
@@ -186,6 +222,24 @@ const AdminJobsNewRoute = AdminJobsNewRouteImport.update({
   path: '/jobs/new',
   getParentRoute: () => AdminRoute,
 } as any)
+const InterviewPreparationGuidesSlugRoute =
+  InterviewPreparationGuidesSlugRouteImport.update({
+    id: '/guides/$slug',
+    path: '/guides/$slug',
+    getParentRoute: () => InterviewPreparationRoute,
+  } as any)
+const InterviewPreparationRolesRoleRoute =
+  InterviewPreparationRolesRoleRouteImport.update({
+    id: '/roles/$role',
+    path: '/roles/$role',
+    getParentRoute: () => InterviewPreparationRoute,
+  } as any)
+const InterviewPreparationTechnicalSubjectRoute =
+  InterviewPreparationTechnicalSubjectRouteImport.update({
+    id: '/technical/$subject',
+    path: '/technical/$subject',
+    getParentRoute: () => InterviewPreparationRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -196,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/disclaimer': typeof DisclaimerRoute
   '/editorial-policy': typeof EditorialPolicyRoute
+  '/interview-preparation': typeof InterviewPreparationRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -207,15 +262,22 @@ export interface FileRoutesByFullPath {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/saved-jobs': typeof DashboardSavedJobsRoute
   '/dashboard/tools': typeof DashboardToolsRoute
+  '/interview-preparation/aptitude': typeof InterviewPreparationAptitudeRoute
+  '/interview-preparation/hr': typeof InterviewPreparationHrRoute
+  '/interview-preparation/mock-interview': typeof InterviewPreparationMockInterviewRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
   '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/interview-preparation/': typeof InterviewPreparationIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/admin/jobs/$id': typeof AdminJobsIdRoute
   '/admin/jobs/new': typeof AdminJobsNewRoute
+  '/interview-preparation/guides/$slug': typeof InterviewPreparationGuidesSlugRoute
+  '/interview-preparation/roles/$role': typeof InterviewPreparationRolesRoleRoute
+  '/interview-preparation/technical/$subject': typeof InterviewPreparationTechnicalSubjectRoute
   '/admin/jobs/': typeof AdminJobsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -236,15 +298,22 @@ export interface FileRoutesByTo {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/saved-jobs': typeof DashboardSavedJobsRoute
   '/dashboard/tools': typeof DashboardToolsRoute
+  '/interview-preparation/aptitude': typeof InterviewPreparationAptitudeRoute
+  '/interview-preparation/hr': typeof InterviewPreparationHrRoute
+  '/interview-preparation/mock-interview': typeof InterviewPreparationMockInterviewRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
   '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin': typeof AdminIndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/interview-preparation': typeof InterviewPreparationIndexRoute
   '/jobs': typeof JobsIndexRoute
   '/admin/jobs/$id': typeof AdminJobsIdRoute
   '/admin/jobs/new': typeof AdminJobsNewRoute
+  '/interview-preparation/guides/$slug': typeof InterviewPreparationGuidesSlugRoute
+  '/interview-preparation/roles/$role': typeof InterviewPreparationRolesRoleRoute
+  '/interview-preparation/technical/$subject': typeof InterviewPreparationTechnicalSubjectRoute
   '/admin/jobs': typeof AdminJobsIndexRoute
 }
 export interface FileRoutesById {
@@ -257,6 +326,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/disclaimer': typeof DisclaimerRoute
   '/editorial-policy': typeof EditorialPolicyRoute
+  '/interview-preparation': typeof InterviewPreparationRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -268,15 +338,22 @@ export interface FileRoutesById {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/saved-jobs': typeof DashboardSavedJobsRoute
   '/dashboard/tools': typeof DashboardToolsRoute
+  '/interview-preparation/aptitude': typeof InterviewPreparationAptitudeRoute
+  '/interview-preparation/hr': typeof InterviewPreparationHrRoute
+  '/interview-preparation/mock-interview': typeof InterviewPreparationMockInterviewRoute
   '/jobs/$slug': typeof JobsSlugRoute
   '/tools/ats-resume-checker': typeof ToolsAtsResumeCheckerRoute
   '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/interview-preparation/': typeof InterviewPreparationIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/admin/jobs/$id': typeof AdminJobsIdRoute
   '/admin/jobs/new': typeof AdminJobsNewRoute
+  '/interview-preparation/guides/$slug': typeof InterviewPreparationGuidesSlugRoute
+  '/interview-preparation/roles/$role': typeof InterviewPreparationRolesRoleRoute
+  '/interview-preparation/technical/$subject': typeof InterviewPreparationTechnicalSubjectRoute
   '/admin/jobs/': typeof AdminJobsIndexRoute
 }
 export interface FileRouteTypes {
@@ -290,6 +367,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/disclaimer'
     | '/editorial-policy'
+    | '/interview-preparation'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -301,15 +379,22 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/saved-jobs'
     | '/dashboard/tools'
+    | '/interview-preparation/aptitude'
+    | '/interview-preparation/hr'
+    | '/interview-preparation/mock-interview'
     | '/jobs/$slug'
     | '/tools/ats-resume-checker'
     | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin/'
     | '/dashboard/'
+    | '/interview-preparation/'
     | '/jobs/'
     | '/admin/jobs/$id'
     | '/admin/jobs/new'
+    | '/interview-preparation/guides/$slug'
+    | '/interview-preparation/roles/$role'
+    | '/interview-preparation/technical/$subject'
     | '/admin/jobs/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -330,15 +415,22 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/saved-jobs'
     | '/dashboard/tools'
+    | '/interview-preparation/aptitude'
+    | '/interview-preparation/hr'
+    | '/interview-preparation/mock-interview'
     | '/jobs/$slug'
     | '/tools/ats-resume-checker'
     | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin'
     | '/dashboard'
+    | '/interview-preparation'
     | '/jobs'
     | '/admin/jobs/$id'
     | '/admin/jobs/new'
+    | '/interview-preparation/guides/$slug'
+    | '/interview-preparation/roles/$role'
+    | '/interview-preparation/technical/$subject'
     | '/admin/jobs'
   id:
     | '__root__'
@@ -350,6 +442,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/disclaimer'
     | '/editorial-policy'
+    | '/interview-preparation'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -361,15 +454,22 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/saved-jobs'
     | '/dashboard/tools'
+    | '/interview-preparation/aptitude'
+    | '/interview-preparation/hr'
+    | '/interview-preparation/mock-interview'
     | '/jobs/$slug'
     | '/tools/ats-resume-checker'
     | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin/'
     | '/dashboard/'
+    | '/interview-preparation/'
     | '/jobs/'
     | '/admin/jobs/$id'
     | '/admin/jobs/new'
+    | '/interview-preparation/guides/$slug'
+    | '/interview-preparation/roles/$role'
+    | '/interview-preparation/technical/$subject'
     | '/admin/jobs/'
   fileRoutesById: FileRoutesById
 }
@@ -382,6 +482,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   DisclaimerRoute: typeof DisclaimerRoute
   EditorialPolicyRoute: typeof EditorialPolicyRoute
+  InterviewPreparationRoute: typeof InterviewPreparationRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
@@ -450,6 +551,13 @@ declare module '@tanstack/react-router' {
       path: '/editorial-policy'
       fullPath: '/editorial-policy'
       preLoaderRoute: typeof EditorialPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/interview-preparation': {
+      id: '/interview-preparation'
+      path: '/interview-preparation'
+      fullPath: '/interview-preparation'
+      preLoaderRoute: typeof InterviewPreparationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -543,6 +651,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardToolsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/interview-preparation/': {
+      id: '/interview-preparation/'
+      path: '/'
+      fullPath: '/interview-preparation/'
+      preLoaderRoute: typeof InterviewPreparationIndexRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
+    '/interview-preparation/aptitude': {
+      id: '/interview-preparation/aptitude'
+      path: '/aptitude'
+      fullPath: '/interview-preparation/aptitude'
+      preLoaderRoute: typeof InterviewPreparationAptitudeRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
+    '/interview-preparation/hr': {
+      id: '/interview-preparation/hr'
+      path: '/hr'
+      fullPath: '/interview-preparation/hr'
+      preLoaderRoute: typeof InterviewPreparationHrRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
+    '/interview-preparation/mock-interview': {
+      id: '/interview-preparation/mock-interview'
+      path: '/mock-interview'
+      fullPath: '/interview-preparation/mock-interview'
+      preLoaderRoute: typeof InterviewPreparationMockInterviewRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
     '/jobs/': {
       id: '/jobs/'
       path: '/jobs'
@@ -599,6 +735,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminJobsNewRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/interview-preparation/guides/$slug': {
+      id: '/interview-preparation/guides/$slug'
+      path: '/guides/$slug'
+      fullPath: '/interview-preparation/guides/$slug'
+      preLoaderRoute: typeof InterviewPreparationGuidesSlugRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
+    '/interview-preparation/roles/$role': {
+      id: '/interview-preparation/roles/$role'
+      path: '/roles/$role'
+      fullPath: '/interview-preparation/roles/$role'
+      preLoaderRoute: typeof InterviewPreparationRolesRoleRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
+    '/interview-preparation/technical/$subject': {
+      id: '/interview-preparation/technical/$subject'
+      path: '/technical/$subject'
+      fullPath: '/interview-preparation/technical/$subject'
+      preLoaderRoute: typeof InterviewPreparationTechnicalSubjectRouteImport
+      parentRoute: typeof InterviewPreparationRoute
+    }
   }
 }
 
@@ -642,6 +799,31 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 )
 
+interface InterviewPreparationRouteChildren {
+  InterviewPreparationAptitudeRoute: typeof InterviewPreparationAptitudeRoute
+  InterviewPreparationHrRoute: typeof InterviewPreparationHrRoute
+  InterviewPreparationMockInterviewRoute: typeof InterviewPreparationMockInterviewRoute
+  InterviewPreparationIndexRoute: typeof InterviewPreparationIndexRoute
+  InterviewPreparationGuidesSlugRoute: typeof InterviewPreparationGuidesSlugRoute
+  InterviewPreparationRolesRoleRoute: typeof InterviewPreparationRolesRoleRoute
+  InterviewPreparationTechnicalSubjectRoute: typeof InterviewPreparationTechnicalSubjectRoute
+}
+
+const InterviewPreparationRouteChildren: InterviewPreparationRouteChildren = {
+  InterviewPreparationAptitudeRoute: InterviewPreparationAptitudeRoute,
+  InterviewPreparationHrRoute: InterviewPreparationHrRoute,
+  InterviewPreparationMockInterviewRoute:
+    InterviewPreparationMockInterviewRoute,
+  InterviewPreparationIndexRoute: InterviewPreparationIndexRoute,
+  InterviewPreparationGuidesSlugRoute: InterviewPreparationGuidesSlugRoute,
+  InterviewPreparationRolesRoleRoute: InterviewPreparationRolesRoleRoute,
+  InterviewPreparationTechnicalSubjectRoute:
+    InterviewPreparationTechnicalSubjectRoute,
+}
+
+const InterviewPreparationRouteWithChildren =
+  InterviewPreparationRoute._addFileChildren(InterviewPreparationRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -651,6 +833,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   DisclaimerRoute: DisclaimerRoute,
   EditorialPolicyRoute: EditorialPolicyRoute,
+  InterviewPreparationRoute: InterviewPreparationRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,

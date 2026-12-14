@@ -112,7 +112,6 @@ export function Footer() {
             </li>
             {[
               { hash: "career-tools", label: "Career tools" },
-              { hash: "interview-preparation", label: "Interview preparation" },
               { hash: "resume-services", label: "Resume services" },
             ].map((item) => (
               <li key={item.hash}>
@@ -126,6 +125,11 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link to="/interview-preparation" className="hover:text-primary">
+                Interview Preparation
+              </Link>
+            </li>
             <li>
               <Link to="/editorial-policy" className="hover:text-primary">
                 Editorial policy

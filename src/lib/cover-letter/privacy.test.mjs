@@ -81,6 +81,7 @@ async function server({ fail = false, status = 200, prod = true, mode, robots } 
     {
       "./lib/error-capture": { consumeLastCapturedError: () => null },
       "./lib/error-page": { renderErrorPage: () => "ordinary" },
+      "./lib/interview/release": { interviewIndexable: () => false },
     },
     {
       prod,
@@ -352,6 +353,8 @@ test("homepage activates the builder with an accurate label and CTA while preser
         FileText: "file-icon",
         Calculator: "calculator-icon",
         PenLine: "pen-icon",
+        BookOpen: "book-icon",
+        Link: "link",
         ArrowRight: "arrow-icon",
         Badge: "badge",
         Button: "button",
@@ -359,7 +362,7 @@ test("homepage activates the builder with an accurate label and CTA while preser
     },
   );
   const cards = visit(m.CareerToolsSection()).filter((node) => node.type === "article");
-  assert.equal(cards.length, 3);
+  assert.equal(cards.length, 4);
   const builder = cards.find((card) => JSON.stringify(card).includes("Free Cover Letter Builder"));
   assert.ok(builder);
   const text = JSON.stringify(builder);
@@ -447,6 +450,7 @@ test("sitemap adds one builder URL without salary activation or changes to publi
     {
       "@tanstack/react-router": { createFileRoute: () => (opts) => opts },
       "@/lib/slug": { slugify: (value) => value.toLowerCase() },
+      "@/lib/interview/release": { interviewSitemapPages: () => [] },
     },
     {
       globals: { Response },
