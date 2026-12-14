@@ -33,6 +33,12 @@ after(() => {
 });
 
 async function load(file, defs = {}, { env = dev, dynamic, globals = {}, append = "" } = {}) {
+  defs = {
+    "@/components/services/ProfessionalServicesSection": {
+      ProfessionalServicesSection: "services-section",
+    },
+    ...defs,
+  };
   const context = createContext({ URL, Request, Response, Headers, ...globals });
   const cache = new Map();
   function get(id) {
@@ -82,6 +88,7 @@ async function load(file, defs = {}, { env = dev, dynamic, globals = {}, append 
   }
   function linker(name, parent) {
     if (Object.hasOwn(defs, name)) return get(name);
+    if (name === "@/lib/services/release") return get("lib/services/release.ts");
     if (name.startsWith("@/lib/interview/")) return get(name.replace("@/", "") + ".ts");
     assert.ok(name.startsWith("."), "Unapproved import: " + name);
     return get(

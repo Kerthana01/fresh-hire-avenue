@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { localServiceNavigationAllowed } from "@/lib/services/release";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -92,6 +93,38 @@ export const Route = createFileRoute("/privacy")({
           activity is separate from practice progress. Existing protections for the isolated ATS
           Resume Checker and Free Cover Letter Builder remain unchanged.
         </p>
+        <h2>Optional Professional Career Services</h2>
+        <p>
+          Website-based document uploads, payments and bookings remain disabled. The local email
+          enquiry preview has no personal enquiry form; it opens your email application with only
+          the chosen service name. If you send an email, external email providers handle its
+          delivery and the information you include.
+        </p>
+        <p>
+          Only information necessary to deliver an agreed service should be collected through an
+          approved secure process. Never provide passwords, OTPs, banking credentials or LinkedIn
+          account credentials. Customer documents and portfolio information must not be published
+          without authorization.
+        </p>
+        <p>
+          Customer information is not sold or used for unrelated marketing without appropriate
+          consent. The approved proposed working-document retention target is 30 days after
+          completion, subject to legal retention requirements and disclosed backup practices. No
+          automated deletion or retention enforcement has been implemented; backup practices and
+          secure document handling remain pre-launch requirements.
+        </p>
+        <p>
+          Commercial activation remains disabled. The privacy boundaries for existing free career
+          tools remain unchanged.
+        </p>
+        {localServiceNavigationAllowed(import.meta.env) && (
+          <p>
+            <Link to="/career-services/policies" className="text-primary underline">
+              Read the development service-policy preview
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </div>
   ),

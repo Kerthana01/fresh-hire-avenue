@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { localServiceNavigationAllowed } from "@/lib/services/release";
 import { useQuery } from "@tanstack/react-query";
 import { categoryCountsQuery } from "@/lib/job-queries";
 import { Briefcase, Instagram, Linkedin, MessageCircle, Twitter, Youtube } from "lucide-react";
@@ -112,7 +113,9 @@ export function Footer() {
             </li>
             {[
               { hash: "career-tools", label: "Career tools" },
-              { hash: "resume-services", label: "Resume services" },
+              ...(!localServiceNavigationAllowed(import.meta.env)
+                ? [{ hash: "resume-services", label: "Resume services" }]
+                : []),
             ].map((item) => (
               <li key={item.hash}>
                 <Link
@@ -125,6 +128,13 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            {localServiceNavigationAllowed(import.meta.env) && (
+              <li>
+                <Link to="/career-services" className="hover:text-primary">
+                  Professional Career Services
+                </Link>
+              </li>
+            )}
             <li>
               <Link to="/interview-preparation" className="hover:text-primary">
                 Interview Preparation

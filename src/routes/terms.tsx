@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { localServiceNavigationAllowed } from "@/lib/services/release";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -78,6 +79,46 @@ export const Route = createFileRoute("/terms")({
           examples may depend on the language or database version identified in the material;
           consult the linked documentation when applying them.
         </p>
+        <h2>Optional Professional Career Services</h2>
+        <p>
+          Enquiries are free. Optional professional services are separate from recruitment fees; job
+          applications, job alerts and existing free career tools remain free. Commercial activation
+          is disabled, and the website preview accepts no orders or payments.
+        </p>
+        <p>
+          Written service scope and quotation must be accepted before payment. Payment confirmation
+          and receipt of necessary information precede commencement of work and delivery timelines.
+          Additional work requires a separately approved quotation.
+        </p>
+        <p>
+          Revision limits follow the approved service catalogue. Revision requests must be made
+          within seven calendar days of delivery. Resume Review &amp; Optimization includes one
+          clarification round and excludes complete resume rewriting.
+        </p>
+        <p>
+          Customer cancellation before work begins qualifies for a full refund. After work begins,
+          cancellation requires a fair assessment of completed work and applicable refund rights.
+          Undelivered services cancelled by Career Alerts qualify for a full refund. Deficient or
+          incomplete services qualify for correction or an appropriate refund.
+        </p>
+        <p>
+          Approved refunds are initiated within 5–7 working days, or sooner where legally required.
+          One free session rescheduling is available with at least 24 hours&apos; notice. Applicable
+          statutory consumer rights are preserved.
+        </p>
+        <p>
+          Customer support: hello@careeralerts.co.in. No employment, interview, referral or ATS
+          score is guaranteed. Legal, tax, business identity, operational capacity and secure
+          document-handling readiness remain pre-launch requirements.
+        </p>
+        {localServiceNavigationAllowed(import.meta.env) && (
+          <p>
+            <Link to="/career-services/policies" className="text-primary underline">
+              Read the development service policies
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </div>
   ),

@@ -816,6 +816,7 @@ test("browser and SSR indicator is absent in production and retained in developm
     "@/components/ui/input": { Input: "input" },
     "@/components/ui/sheet": { Sheet: "div", SheetContent: "div", SheetTrigger: "button" },
     "@/lib/theme": { useTheme: () => ({ theme: "light", toggle() {} }) },
+    "@/lib/services/release": { localServiceNavigationAllowed: () => false },
     "@/lib/auth": { useAuth: () => ({ user: null, isAdmin: false }) },
     "@/integrations/supabase/client": { supabase: {} },
   };

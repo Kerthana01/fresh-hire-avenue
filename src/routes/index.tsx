@@ -31,6 +31,8 @@ import { Badge } from "@/components/ui/badge";
 import { JobCard, type JobCardData } from "@/components/JobCard";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { toast } from "sonner";
+import { ProfessionalServicesSection } from "@/components/services/ProfessionalServicesSection";
+import { localServiceNavigationAllowed } from "@/lib/services/release";
 import { websiteSchema, safeJsonLd } from "@/lib/seo-schema";
 import {
   categoryCountsQuery,
@@ -119,6 +121,7 @@ function Index() {
       <TrendingJobsSection jobs={trendingJobs.data ?? []} />
       <FeaturedCompaniesSection companies={companies.data ?? []} />
       <CareerResourcesSection />
+      <ProfessionalServicesSection />
       <NewsletterSection />
       <WhatsAppChannelSection />
     </div>
@@ -537,13 +540,21 @@ function CareerResourcesSection() {
         <article id="resume-services" className="rounded-xl border border-border p-6">
           <FileText className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />
           <Badge variant="outline" className="mb-3 font-normal text-muted-foreground">
-            Coming soon
+            {localServiceNavigationAllowed(import.meta.env) ? "Development preview" : "Coming soon"}
           </Badge>
-          <h3 className="text-lg font-semibold tracking-tight">Professional resume services</h3>
+          <h3 className="text-lg font-semibold tracking-tight">Professional Career Services</h3>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Optional professional resume support is planned. Services and orders are not available
-            yet.
+            Optional human-delivered resume, profile, portfolio and career support. Commercial
+            services and orders are not activated.
           </p>
+          {localServiceNavigationAllowed(import.meta.env) && (
+            <Link
+              to="/career-services"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"
+            >
+              Explore Services <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
         </article>
         <article className="rounded-xl border border-primary/15 bg-secondary p-6">
           <ShieldCheck className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />

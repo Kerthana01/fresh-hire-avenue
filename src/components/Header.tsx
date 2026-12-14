@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { getSupabaseRuntimeMode } from "@/lib/supabase-dev-guard";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { localServiceNavigationAllowed } from "@/lib/services/release";
 
 const NAV = [
   { to: "/", hash: undefined, label: "Home", preview: false },
@@ -14,7 +15,11 @@ const NAV = [
   { to: "/", hash: "companies", label: "Companies", preview: false },
   { to: "/", hash: "career-tools", label: "Career Tools", preview: false },
   { to: "/interview-preparation", hash: undefined, label: "Interview Preparation", preview: false },
-  { to: "/", hash: "resume-services", label: "Resume Services", preview: true },
+  ...(localServiceNavigationAllowed(import.meta.env)
+    ? ([
+        { to: "/career-services", hash: undefined, label: "Career Services", preview: false },
+      ] as const)
+    : ([{ to: "/", hash: "resume-services", label: "Resume Services", preview: true }] as const)),
 ] as const;
 
 export function Header() {
@@ -98,8 +103,8 @@ export function Header() {
                 className="rounded-md px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground"
                 activeProps={{ className: "text-primary bg-secondary" }}
                 activeOptions={{
-                  exact: n.to !== "/interview-preparation",
-                  includeHash: n.to !== "/interview-preparation",
+                  exact: n.to !== "/interview-preparation" && n.to !== "/career-services",
+                  includeHash: n.to !== "/interview-preparation" && n.to !== "/career-services",
                 }}
               >
                 {n.label}
@@ -178,8 +183,9 @@ export function Header() {
                       className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary hover:text-secondary-foreground"
                       activeProps={{ className: "text-primary bg-secondary" }}
                       activeOptions={{
-                        exact: n.to !== "/interview-preparation",
-                        includeHash: n.to !== "/interview-preparation",
+                        exact: n.to !== "/interview-preparation" && n.to !== "/career-services",
+                        includeHash:
+                          n.to !== "/interview-preparation" && n.to !== "/career-services",
                       }}
                     >
                       {n.label}

@@ -6,15 +6,27 @@ export const Route = createFileRoute("/editorial-policy")({
   head: () => ({
     meta: [
       { title: "Editorial & Corrections Policy — Career Alerts" },
-      { name: "description", content: "How Career Alerts sources and verifies job listings, and how to report an inaccurate, expired, or fraudulent posting." },
+      {
+        name: "description",
+        content:
+          "How Career Alerts sources and verifies job listings, and how to report an inaccurate, expired, or fraudulent posting.",
+      },
       { property: "og:title", content: "Editorial & Corrections Policy — Career Alerts" },
-      { property: "og:description", content: "How job listings are sourced and verified on Career Alerts, and how corrections and takedown requests are handled." },
+      {
+        property: "og:description",
+        content:
+          "How job listings are sourced and verified on Career Alerts, and how corrections and takedown requests are handled.",
+      },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://careeralerts.co.in/editorial-policy" },
       { property: "og:image", content: "https://careeralerts.co.in/og-image.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Editorial & Corrections Policy — Career Alerts" },
-      { name: "twitter:description", content: "How job listings are sourced and verified on Career Alerts, and how corrections are handled." },
+      {
+        name: "twitter:description",
+        content:
+          "How job listings are sourced and verified on Career Alerts, and how corrections are handled.",
+      },
       { name: "twitter:image", content: "https://careeralerts.co.in/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: "https://careeralerts.co.in/editorial-policy" }],
@@ -39,13 +51,17 @@ function EditorialPolicyPage() {
           <li>Openings shared directly with us by recruiters or readers.</li>
         </ul>
         <p>
-          Career Alerts does not sell jobs, does not accept payment from candidates, and is not
-          involved in any employer&apos;s selection process.
+          Career Alerts does not sell jobs or charge for job applications, job alerts or existing
+          free career tools. Optional professional services are separate from recruitment fees and
+          never a condition of applying. They do not influence an employer&apos;s selection process.
+          Commercial activation remains disabled; this preview accepts no payments or orders.
         </p>
 
         <h2>What is verified before publishing</h2>
         <ol>
-          <li>The apply link opens and points to an official company or recruitment-platform page.</li>
+          <li>
+            The apply link opens and points to an official company or recruitment-platform page.
+          </li>
           <li>The company and role exist on that official source.</li>
           <li>
             Role details are taken from the official posting. Unstated details are left blank or
@@ -62,8 +78,7 @@ function EditorialPolicyPage() {
         <h2>Corrections policy</h2>
         <p>
           If a listing is wrong, expired, duplicated, or should not be here, tell us and it will be
-          corrected or removed. Email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with:
+          corrected or removed. Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with:
         </p>
         <ul>
           <li>the link to the job page on Career Alerts,</li>
