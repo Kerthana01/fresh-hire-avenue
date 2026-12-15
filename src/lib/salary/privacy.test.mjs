@@ -1,3 +1,4 @@
+import { advertisingDocuments } from "../advertising/test-support.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
@@ -75,6 +76,7 @@ async function server({ fail = false, status = 200 } = {}) {
       "./lib/error-capture": { consumeLastCapturedError: () => null },
       "./lib/error-page": { renderErrorPage: () => "ordinary" },
       "./lib/interview/release": { interviewIndexable: () => false },
+      "./lib/advertising/documents": advertisingDocuments,
     },
     {
       globals: {
@@ -192,6 +194,7 @@ async function root({ pathname = path, marker, production = true } = {}) {
         useRouteContext: () => ({ queryClient: {} }),
       }),
     },
+    "../lib/advertising/documents": advertisingDocuments,
     "../styles.css?url": { default: "local.css" },
     "../lib/lovable-error-reporting": { reportLovableError: (...args) => reports.push(args) },
     "@/lib/theme": { ThemeProvider: "theme" },

@@ -22,6 +22,10 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const icons = (...names) => Object.fromEntries(names.map((name) => [name, name]));
 
 async function load(file, definitions = {}, globals = {}) {
+  definitions = {
+    "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    ...definitions,
+  };
   const context = createContext(globals);
   const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: {
@@ -479,9 +483,10 @@ test("trust guidance, scam warning and WhatsApp integration remain visible witho
         node.props.href === "https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34",
     ).length,
   );
-  const slots = all(tree, (node) => node.props?.["data-ad-slot"]);
-  assert.equal(slots.length, 4);
-  assert.ok(slots.every((node) => !node.props.className?.includes("min-h")));
+  const slots = all(tree, (node) => node.type === "advertising-slot");
+  assert.equal(slots.length, 1);
+  assert.equal(slots[0].props.placement, "job-description");
+  assert.equal(all(tree, (node) => node.props?.["data-ad-slot"]).length, 0);
 });
 
 test("browser and SSR render the same content without browser globals during SSR", async () => {

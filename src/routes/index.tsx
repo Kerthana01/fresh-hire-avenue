@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/advertising/AdSlot";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -119,6 +120,9 @@ function Index() {
       <CareerToolsSection />
       <LatestJobsSection jobs={latestJobs.data ?? []} />
       <TrendingJobsSection jobs={trendingJobs.data ?? []} />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <AdSlot placement="home-content" content={{ status: "ready", substantive: true }} />
+      </div>
       <FeaturedCompaniesSection companies={companies.data ?? []} />
       <CareerResourcesSection />
       <ProfessionalServicesSection />

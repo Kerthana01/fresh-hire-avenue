@@ -29,9 +29,32 @@ export const Route = createFileRoute("/privacy")({
     <div className="container mx-auto max-w-3xl px-4 py-16">
       <h1 className="text-4xl font-bold tracking-tight">Privacy Policy</h1>
       <div className="prose prose-lg mt-6 max-w-none text-foreground/90">
-        <p>We collect only the information you provide when you subscribe to our newsletter.</p>
-        <p>We never sell or share your data with third parties. You may unsubscribe at any time.</p>
+        <p>
+          We handle newsletter subscriptions, account information and optional career features as
+          described below. You may unsubscribe from the newsletter at any time.
+        </p>
         <p>For questions, contact us via the contact page.</p>
+        <h2>Advertising, analytics and local previews</h2>
+        <p>
+          Live advertising, website analytics and optional third-party error reporting are disabled
+          in this implementation. Local development may show clearly labelled, non-interactive
+          advertisement layout previews. These previews do not contact advertising providers, create
+          advertising cookies, or generate advertising impressions or clicks.
+        </p>
+        <p>
+          No advertising consent platform is integrated, and no advertising consent is assumed or
+          stored. Future advertising requires separate approval, verified account configuration,
+          appropriate consent controls and updated disclosures about the providers, data, cookies
+          and choices actually involved. The current previews do not represent live ads or an
+          approved advertising account.
+        </p>
+        <p>
+          Advertising is excluded from private career tools, the dashboard, authentication and
+          administration, interview practice, career services and enquiries, legal pages and
+          unapproved or empty pages. Homepage newsletter and interview practice isolation remain
+          prerequisites before those documents could carry live advertising. Existing protections
+          for personal tool inputs remain unchanged.
+        </p>
         <h2>ATS Resume Checker</h2>
         <p>
           The free checker does not require an account. PDF and DOCX resumes are processed locally

@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/advertising/AdSlot";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -341,7 +342,6 @@ function JobDetailPage() {
               <Row label="Published">{format(new Date(job.created_at), "PPP")}</Row>
             </dl>
           </Section>
-          <AdSlot slot="after-overview" />
 
           <Section id="about-company" title={"About " + job.company_name}>
             <p>
@@ -361,7 +361,14 @@ function JobDetailPage() {
           </Section>
 
           <Section id="job-description" title="Job description" body={job.job_description} />
-          <AdSlot slot="after-description" />
+          <AdSlot
+            placement="job-description"
+            content={{
+              status: "ready",
+              published: job.is_published === true,
+              substantive: Boolean(job.job_description?.trim()),
+            }}
+          />
           {job.responsibilities && (
             <Section
               id="responsibilities"
@@ -413,8 +420,6 @@ function JobDetailPage() {
               ]}
             />
           </Section>
-
-          <AdSlot slot="before-first-apply" />
           <Section id="apply" title="Apply for this Job">
             <p>
               Continue through the application link supplied with this listing. Check the employer’s
@@ -531,8 +536,6 @@ function JobDetailPage() {
           </div>
         </aside>
       </div>
-
-      <AdSlot slot="before-related" />
       {related.data && related.data.length > 0 && (
         <section aria-labelledby="related-jobs-title" className="mt-10 border-t border-border pt-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -600,11 +603,6 @@ function Section({
       </div>
     </section>
   );
-}
-
-// Retain integration hooks without reserving empty advertising blocks.
-function AdSlot({ slot }: { slot: string }) {
-  return <div data-ad-slot={slot} aria-hidden="true" />;
 }
 
 function TableOfContents({ items }: { items: { id: string; label: string }[] }) {

@@ -1,3 +1,4 @@
+import { advertisingDocuments } from "../advertising/test-support.mjs";
 // Offline VM/React-render tests only: no server, browser, database or network.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -84,6 +85,7 @@ async function serverFixture({ fail = false, status = 200, env, robots } = {}) {
       },
       "./lib/error-page": { renderErrorPage: () => "Ordinary error page" },
       "./lib/interview/release": { interviewIndexable: () => false },
+      "./lib/advertising/documents": advertisingDocuments,
     },
     {
       ...(env ? { env } : {}),
@@ -184,10 +186,10 @@ test("checker server failures do not log or return raw errors or nested causes",
     assert.deepEqual(fixture.logs, []);
   }
 });
-test("ordinary website responses retain existing policy and error behavior", async () => {
+test("ordinary website responses strengthen script policy and retain error behavior", async () => {
   const fixture = await serverFixture();
   const response = await fixture.fetch("/jobs");
-  assert.equal(response.headers.get("Content-Security-Policy"), null);
+  assert.match(response.headers.get("Content-Security-Policy"), /script-src 'self'/);
   assert.equal(response.headers.get("Cache-Control"), null);
   assert.equal(await response.text(), "<html>Static shell</html>");
   const failing = await serverFixture({ fail: true });
@@ -228,6 +230,7 @@ async function rootFixture({ pathname = path, documentMarker, production = true 
         useRouteContext: () => ({ queryClient: {} }),
       }),
     },
+    "../lib/advertising/documents": advertisingDocuments,
     "../styles.css?url": { default: "/assets/app.css" },
     "../lib/lovable-error-reporting": {
       reportLovableError: (...args) => reports.push(args),
@@ -304,14 +307,13 @@ test("leaving private document reloads ordinary website instead of reusing restr
   fixture.effects.forEach((fn) => fn());
   assert.deepEqual(fixture.replacements, ["/jobs"]);
 });
-test("normal production shell retains AdSense; checker never receives it", async () => {
+test("normal production shell now omits AdSense as well as the private checker", async () => {
   const regular = await rootFixture({ pathname: "/jobs" });
   const scripts = visit(
     regular.module.RootShell({ children: null }),
     (node) => node.type === "script",
   );
-  assert.equal(scripts.length, 1);
-  assert.match(scripts[0].props.src, /googlesyndication/);
+  assert.equal(scripts.length, 0);
   assert.equal(regular.module.RootComponent().type, "query-provider");
 });
 test("private root errors suppress logs and third-party reporting", async () => {

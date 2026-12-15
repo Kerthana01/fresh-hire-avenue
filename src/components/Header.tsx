@@ -127,9 +127,9 @@ export function Header() {
               </span>
               {isAdmin && (
                 <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-                  <Link to="/admin">
+                  <a href="/admin">
                     <LayoutDashboard className="h-4 w-4" /> Admin
-                  </Link>
+                  </a>
                 </Button>
               )}
               <Button
@@ -146,9 +146,9 @@ export function Header() {
             </>
           ) : (
             <Button size="sm" asChild className="h-10 px-3 sm:px-4">
-              <Link to="/auth">
+              <a href="/auth">
                 <LogIn className="h-4 w-4" /> Sign in
-              </Link>
+              </a>
             </Button>
           )}
 
@@ -223,19 +223,19 @@ export function Header() {
                   </p>
                 ) : (
                   <Button asChild className="w-full">
-                    <Link to="/auth" onClick={() => setMenuOpen(false)}>
+                    <a href="/auth" onClick={() => setMenuOpen(false)}>
                       Sign in
-                    </Link>
+                    </a>
                   </Button>
                 )}
                 {isAdmin && (
-                  <Link
-                    to="/admin"
+                  <a
+                    href="/admin"
                     onClick={() => setMenuOpen(false)}
                     className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary"
                   >
                     Admin dashboard
-                  </Link>
+                  </a>
                 )}
                 <Link
                   to="/contact"

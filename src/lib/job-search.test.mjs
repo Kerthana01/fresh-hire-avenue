@@ -23,6 +23,10 @@ const jsx = (type, props) => ({ type, props });
 
 async function load(file, definitions) {
   const context = createContext({ console, URL });
+  definitions = {
+    "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    ...definitions,
+  };
   const source = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,

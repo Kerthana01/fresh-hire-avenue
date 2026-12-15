@@ -15,7 +15,11 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeProvider } from "@/lib/theme";
 import { organizationSchema, safeJsonLd } from "@/lib/seo-schema";
 
-const GA_MEASUREMENT_ID = "G-4WMDBM31QK";
+import {
+  documentClass,
+  needsFreshDocument,
+  installDocumentBoundary,
+} from "../lib/advertising/documents";
 const CHECKER_PATH = "/tools/ats-resume-checker";
 const SALARY_PATH = "/tools/in-hand-salary-calculator";
 const COVER_PATH = "/tools/cover-letter-generator";
@@ -59,14 +63,6 @@ const isCheckerPath = (path: string) => {
     return false;
   }
 };
-const isGaExcludedPath = (path: string) =>
-  path.startsWith("/admin") ||
-  path.startsWith("/auth") ||
-  isDashboardPath(path) ||
-  isCheckerPath(path) ||
-  isSalaryPath(path) ||
-  isCoverPath(path);
-
 // Importing shared auth/UI eagerly initializes its SDK. Keep the ordinary shell
 // behind a lazy boundary that is never rendered in a checker document.
 const WebsiteShell = lazy(async () => {
@@ -77,18 +73,26 @@ const WebsiteShell = lazy(async () => {
     const { DashboardWorkspace } = await import("@/components/dashboard/DashboardWorkspace");
     return { default: DashboardWorkspace };
   }
-  const [{ AuthProvider }, { Header }, { Footer }, { Toaster }, { WhatsAppFloatingButton }] =
-    await Promise.all([
-      import("@/lib/auth"),
-      import("@/components/Header"),
-      import("@/components/Footer"),
-      import("@/components/ui/sonner"),
-      import("@/components/WhatsAppFloatingButton"),
-    ]);
+  const [
+    { AuthProvider },
+    { Header },
+    { Footer },
+    { Toaster },
+    { WhatsAppFloatingButton },
+    { AdvertisingBoundary },
+  ] = await Promise.all([
+    import("@/lib/auth"),
+    import("@/components/Header"),
+    import("@/components/Footer"),
+    import("@/components/ui/sonner"),
+    import("@/components/WhatsAppFloatingButton"),
+    import("@/components/advertising/AdvertisingBoundary"),
+  ]);
   return {
     default: function WebsiteShellContent() {
       return (
         <AuthProvider>
+          <AdvertisingBoundary />
           <div className="flex min-h-screen flex-col bg-background pb-28 sm:pb-24">
             <Header />
             <main className="flex-1">
@@ -289,6 +293,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [advertisingDocument] = useState(() =>
+    typeof document === "undefined"
+      ? documentClass(pathname)
+      : (document.documentElement.dataset.advertisingDocument ?? documentClass(pathname)),
+  );
   const [dashboardDocument] = useState(() =>
     typeof document === "undefined"
       ? isDashboardPath(pathname)
@@ -309,17 +318,11 @@ function RootShell({ children }: { children: ReactNode }) {
       ? isCoverPath(pathname)
       : document.documentElement.dataset.coverLetterBuilder === "true",
   );
-  const showAdSense =
-    import.meta.env.PROD &&
-    !checkerDocument &&
-    !salaryDocument &&
-    !coverDocument &&
-    !dashboardDocument &&
-    !isGaExcludedPath(pathname);
 
   return (
     <html
       lang="en"
+      data-advertising-document={advertisingDocument}
       data-resume-checker={checkerDocument ? "true" : undefined}
       data-salary-calculator={salaryDocument ? "true" : undefined}
       data-cover-letter-builder={coverDocument ? "true" : undefined}
@@ -336,13 +339,6 @@ function RootShell({ children }: { children: ReactNode }) {
           <meta
             httpEquiv="Content-Security-Policy"
             content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"
-          />
-        )}
-        {showAdSense && (
-          <script
-            async
-            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4059609532130306"
-            crossOrigin="anonymous"
           />
         )}
         <HeadContent />
@@ -383,6 +379,17 @@ function RootComponent() {
   );
   const coverPath = isCoverPath(pathname);
 
+  const [initialAdvertisingClass] = useState(() =>
+    typeof document === "undefined"
+      ? documentClass(pathname)
+      : (document.documentElement.dataset.advertisingDocument ?? documentClass(pathname)),
+  );
+  const advertisingBoundaryChanged = needsFreshDocument(initialAdvertisingClass, pathname);
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof window.addEventListener !== "function") return;
+    return installDocumentBoundary(window, document, initialAdvertisingClass);
+  }, [initialAdvertisingClass]);
+
   // A client-side route transition cannot unload previously executed scripts.
   // Render no private inputs until a full document navigation has completed.
   useEffect(() => {
@@ -390,10 +397,17 @@ function RootComponent() {
       checkerPath !== checkerDocument ||
       salaryPath !== salaryDocument ||
       coverPath !== coverDocument ||
-      dashboardPath !== dashboardDocument
+      dashboardPath !== dashboardDocument ||
+      advertisingBoundaryChanged
     )
       window.location.replace(
-        checkerPath ? CHECKER_PATH : salaryPath ? SALARY_PATH : coverPath ? COVER_PATH : pathname,
+        checkerPath
+          ? CHECKER_PATH
+          : salaryPath
+            ? SALARY_PATH
+            : coverPath
+              ? COVER_PATH
+              : pathname + (window.location.search ?? "") + (window.location.hash ?? ""),
       );
   }, [
     checkerPath,
@@ -405,51 +419,15 @@ function RootComponent() {
     pathname,
     dashboardPath,
     dashboardDocument,
+    advertisingBoundaryChanged,
   ]);
-
-  useEffect(() => {
-    if (!import.meta.env.PROD) return;
-    if (checkerDocument || salaryDocument || coverDocument || dashboardDocument) return;
-    if (typeof window === "undefined") return;
-    if (isGaExcludedPath(pathname)) return;
-
-    const w = window as unknown as {
-      dataLayer?: unknown[];
-      gtag?: (...args: unknown[]) => void;
-      __gaLoaded?: boolean;
-    };
-
-    if (!w.__gaLoaded) {
-      w.__gaLoaded = true;
-      w.dataLayer = w.dataLayer || [];
-      // Standard gtag snippet — must push `arguments` (not a rest array)
-      // so Google's tag library receives the expected arguments-shaped object.
-      w.gtag = function gtag() {
-        // eslint-disable-next-line prefer-rest-params
-        (w.dataLayer as unknown[]).push(arguments);
-      };
-      w.gtag("js", new Date());
-      w.gtag("config", GA_MEASUREMENT_ID, { send_page_view: false });
-
-      const s = document.createElement("script");
-      s.async = true;
-      s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-      document.head.appendChild(s);
-    }
-
-    w.gtag?.("event", "page_view", {
-      send_to: GA_MEASUREMENT_ID,
-      page_path: pathname + window.location.search,
-      page_location: window.location.href,
-      page_title: document.title,
-    });
-  }, [pathname, checkerDocument, salaryDocument, coverDocument, dashboardDocument]);
 
   if (
     checkerPath !== checkerDocument ||
     salaryPath !== salaryDocument ||
     coverPath !== coverDocument ||
-    dashboardPath !== dashboardDocument
+    dashboardPath !== dashboardDocument ||
+    advertisingBoundaryChanged
   )
     return (
       <p role="status" className="p-8">

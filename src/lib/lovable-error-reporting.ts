@@ -1,3 +1,5 @@
+import { EXTERNAL_ERROR_REPORTING_RELEASED } from "./advertising/config";
+
 type LovableErrorOptions = {
   mechanism?: "manual" | "onerror" | "unhandledrejection" | "react_error_boundary";
   handled?: boolean;
@@ -19,7 +21,7 @@ declare global {
 }
 
 export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
-  if (typeof window === "undefined") return;
+  if (!EXTERNAL_ERROR_REPORTING_RELEASED || typeof window === "undefined") return;
   window.__lovableEvents?.captureException?.(
     error,
     {

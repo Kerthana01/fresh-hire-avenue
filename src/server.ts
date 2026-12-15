@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { protectAdvertisingResponse } from "./lib/advertising/documents";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -190,14 +191,18 @@ export default {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       const normalizedResponse = await normalizeCatastrophicSsrResponse(response);
-      return isInterview ? protectInterviewIndexing(normalizedResponse, url) : normalizedResponse;
+      return protectAdvertisingResponse(
+        isInterview ? protectInterviewIndexing(normalizedResponse, url) : normalizedResponse,
+      );
     } catch (error) {
       console.error(error);
       const response = new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
-      return isInterview ? protectInterviewIndexing(response, url) : response;
+      return protectAdvertisingResponse(
+        isInterview ? protectInterviewIndexing(response, url) : response,
+      );
     }
   },
 };

@@ -32,6 +32,10 @@ after(() => {
 });
 
 async function load(path, definitions = {}, { env = development } = {}) {
+  definitions = {
+    "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    ...definitions,
+  };
   const context = createContext({ URL, Request, Response, Headers });
   const cache = new Map();
   function get(id) {

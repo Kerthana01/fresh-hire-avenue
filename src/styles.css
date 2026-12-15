@@ -2,6 +2,17 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Inert development preview only; no ad iframe or interaction target. */
+.advertisement-preview {
+  min-height: 180px;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 640px) {
+  .advertisement-preview {
+    min-height: 250px;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /*

@@ -34,6 +34,7 @@ after(() => {
 
 async function load(file, defs = {}, { env = dev, dynamic, globals = {}, append = "" } = {}) {
   defs = {
+    "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
     "@/components/services/ProfessionalServicesSection": {
       ProfessionalServicesSection: "services-section",
     },

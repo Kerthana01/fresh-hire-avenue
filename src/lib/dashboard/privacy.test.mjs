@@ -1,3 +1,4 @@
+import { advertisingDocuments } from "../advertising/test-support.mjs";
 // Actual wrapper/root modules, stubbed SSR entry only. No browser or network.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -61,6 +62,7 @@ async function server({ dev = false, fail = false, status = 200 } = {}) {
       "./lib/error-capture": { consumeLastCapturedError: () => Error("PRIVATE_DETAIL") },
       "./lib/error-page": { renderErrorPage: () => "ordinary" },
       "./lib/interview/release": { interviewIndexable: () => false },
+      "./lib/advertising/documents": advertisingDocuments,
     },
     {
       dev,
@@ -213,6 +215,7 @@ async function rootFixture(path, marker) {
         useRouteContext: () => ({ queryClient: {} }),
       }),
     },
+    "../lib/advertising/documents": advertisingDocuments,
     "../styles.css?url": { default: "local.css" },
     "../lib/lovable-error-reporting": { reportLovableError: (...args) => reports.push(args) },
     "@/lib/theme": { ThemeProvider: "theme" },

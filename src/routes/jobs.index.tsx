@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/advertising/AdSlot";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -294,6 +295,14 @@ function JobsPage() {
               ))}
             </div>
           )}
+
+          <AdSlot
+            placement="job-results"
+            content={{
+              status: items.length > 0 ? "ready" : "empty",
+              substantive: items.length > 0,
+            }}
+          />
 
           {totalPages > 1 && items.length > 0 && (
             <nav
