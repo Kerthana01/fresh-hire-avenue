@@ -1,4 +1,5 @@
 import { advertisingDocuments } from "../advertising/test-support.mjs";
+import { checkoutTestModules } from "../services/checkout-test-support.mjs";
 // Actual wrapper/root modules, stubbed SSR entry only. No browser or network.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,6 +18,7 @@ after(() => {
   assert.equal(network, 0);
 });
 async function load(file, defs, { globals = {}, dynamic, append = "", dev = false } = {}) {
+  defs = { ...checkoutTestModules, ...defs };
   const context = createContext(globals);
   async function synthetic(values) {
     const m = new SyntheticModule(

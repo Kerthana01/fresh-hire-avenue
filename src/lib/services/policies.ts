@@ -3,6 +3,8 @@ export const policyRules = Object.freeze({
   writtenAcceptanceBeforePayment: true,
   paymentAndInformationBeforeWork: true,
   revisionRequestCalendarDays: 7,
+  revisionWindowStart: "initial_delivery",
+  redeliveryRestartsRevisionWindow: false,
   refundInitiationWorkingDays: { minimum: 5, maximum: 7 },
   freeSessionReschedules: 1,
   rescheduleNoticeHours: 24,
@@ -30,7 +32,7 @@ export const servicePolicies = [
     id: "revisions",
     title: "Revisions and clarifications",
     paragraphs: [
-      "Revision limits follow the approved service catalogue. Revision requests must be made within seven calendar days of delivery. Resume Review & Optimization includes one clarification round and excludes complete resume rewriting.",
+      "Revision limits follow the approved service catalogue. Revision requests must be made within seven calendar days of initial delivery. Re-delivery does not restart this window; customers may request their remaining included revisions or clarifications within the original window. Resume Review & Optimization includes one clarification round and excludes complete resume rewriting.",
       "Additional work requires a separately approved quotation. These revision limits do not remove rights concerning deficient or incomplete services.",
     ],
   },
@@ -72,7 +74,7 @@ export const servicePolicies = [
     id: "support-and-launch",
     title: "Support and launch readiness",
     paragraphs: [
-      "Customer support: hello@careeralerts.co.in. Send only a general service enquiry in this preview; do not attach documents or include sensitive information.",
+      "Customer support: kerthana.careers@gmail.com. Send only a general service enquiry in this preview; do not attach documents or include sensitive information.",
       "Legal, tax, business identity, operational capacity and secure document-handling readiness remain pre-launch requirements. Tax treatment has not been finalized; no tax rate, registration detail or legal certification is claimed.",
       "Commercial activation requires separate approval. Production prices, service navigation, enquiries, bookings, payment processing and uploads remain disabled. Combo packages, subscriptions and discounts are disabled.",
     ],

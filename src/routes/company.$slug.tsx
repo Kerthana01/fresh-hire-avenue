@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Briefcase, Search, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { JobCard } from "@/components/JobCard";
+import { AdvertisingJobGrid } from "@/components/advertising/AdvertisingJobGrid";
 import { JobFilters } from "@/components/JobFilters";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import {
@@ -296,11 +296,7 @@ function CompanyPage() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {data.items.map((job) => (
-                <JobCard key={job.slug} job={job} />
-              ))}
-            </div>
+            <AdvertisingJobGrid jobs={data.items} placement="company-content" />
           )}
           {totalPages > 1 && data.items.length > 0 && (
             <nav

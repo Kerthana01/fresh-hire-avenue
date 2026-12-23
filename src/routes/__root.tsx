@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeProvider } from "@/lib/theme";
 import { organizationSchema, safeJsonLd } from "@/lib/seo-schema";
+import { SERVICE_CHECKOUT_CSP } from "@/lib/services/checkout-document";
+import { renderToolHeader, renderToolFooter } from "@/components/ToolNavigation";
 
 import {
   documentClass,
@@ -23,6 +25,7 @@ import {
 const CHECKER_PATH = "/tools/ats-resume-checker";
 const SALARY_PATH = "/tools/in-hand-salary-calculator";
 const COVER_PATH = "/tools/cover-letter-generator";
+const isCheckoutPath = (path: string) => documentClass(path) === "service-checkout";
 const isDashboardPath = (path: string) => {
   try {
     const normalized = decodeURIComponent(path)
@@ -90,6 +93,10 @@ const WebsiteShell = lazy(async () => {
   ]);
   return {
     default: function WebsiteShellContent() {
+      const adminDocument = useRouterState({
+        select: (state) =>
+          state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
+      });
       return (
         <AuthProvider>
           <AdvertisingBoundary />
@@ -101,7 +108,7 @@ const WebsiteShell = lazy(async () => {
             <Footer />
           </div>
           <Toaster richColors position="top-right" />
-          <WhatsAppFloatingButton />
+          {!adminDocument && <WhatsAppFloatingButton />}
         </AuthProvider>
       );
     },
@@ -111,50 +118,25 @@ const WebsiteShell = lazy(async () => {
 function CheckerShell({
   salary = false,
   coverLetter = false,
-}: { salary?: boolean; coverLetter?: boolean } = {}) {
+  checkout = false,
+}: { salary?: boolean; coverLetter?: boolean; checkout?: boolean } = {}) {
   const { theme, toggle } = useCheckerTheme();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {import.meta.env.MODE === "development" && (
-        <div
-          role="status"
-          className="bg-amber-100 px-4 py-1 text-center text-xs font-semibold text-amber-950"
-        >
-          DEVELOPMENT · career-alerts-dev
-        </div>
-      )}
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-          <a href="/" className="font-bold tracking-tight">
-            Career Alerts
-          </a>
-          <button
-            type="button"
-            className="rounded-md border border-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            onClick={toggle}
-          >
-            Use {theme === "dark" ? "light" : "dark"} mode
-          </button>
-        </div>
-      </header>
+      {renderToolHeader({ mode: import.meta.env, theme, toggle })}
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">
-        {coverLetter
-          ? "Private cover letter builder"
-          : salary
-            ? "Private salary calculation"
-            : "Private text analysis"}{" "}
-        ·{" "}
-        <a className="underline" href="/privacy">
-          Privacy policy
-        </a>{" "}
-        ·{" "}
-        <a className="underline" href="/">
-          Back to Career Alerts
-        </a>
-      </footer>
+      {renderToolFooter({
+        mode: import.meta.env,
+        disclosure: checkout
+          ? "Local checkout preview · Private service requests · Payments unavailable"
+          : coverLetter
+            ? "Private cover letter builder"
+            : salary
+              ? "Private salary calculation"
+              : "Private text analysis",
+      })}
     </div>
   );
 }
@@ -203,6 +185,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
         isSalaryPath(pathname) ||
         isCoverPath(pathname) ||
         isDashboardPath(pathname) ||
+        isCheckoutPath(pathname) ||
+        document.documentElement.dataset.serviceCheckout === "true" ||
         document.documentElement.dataset.careerDashboard === "true" ||
         document.documentElement.dataset.resumeChecker === "true" ||
         document.documentElement.dataset.salaryCalculator === "true" ||
@@ -273,6 +257,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+      { rel: "icon", type: "image/svg+xml", sizes: "any", href: "/favicon.svg" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -318,6 +304,11 @@ function RootShell({ children }: { children: ReactNode }) {
       ? isCoverPath(pathname)
       : document.documentElement.dataset.coverLetterBuilder === "true",
   );
+  const [checkoutDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isCheckoutPath(pathname)
+      : document.documentElement.dataset.serviceCheckout === "true",
+  );
 
   return (
     <html
@@ -327,8 +318,12 @@ function RootShell({ children }: { children: ReactNode }) {
       data-salary-calculator={salaryDocument ? "true" : undefined}
       data-cover-letter-builder={coverDocument ? "true" : undefined}
       data-career-dashboard={dashboardDocument ? "true" : undefined}
+      data-service-checkout={checkoutDocument ? "true" : undefined}
     >
       <head>
+        {checkoutDocument && (
+          <meta httpEquiv="Content-Security-Policy" content={SERVICE_CHECKOUT_CSP} />
+        )}
         {dashboardDocument && (
           <meta
             httpEquiv="Content-Security-Policy"
@@ -378,6 +373,12 @@ function RootComponent() {
       : document.documentElement.dataset.coverLetterBuilder === "true",
   );
   const coverPath = isCoverPath(pathname);
+  const [checkoutDocument] = useState(() =>
+    typeof document === "undefined"
+      ? isCheckoutPath(pathname)
+      : document.documentElement.dataset.serviceCheckout === "true",
+  );
+  const checkoutPath = isCheckoutPath(pathname);
 
   const [initialAdvertisingClass] = useState(() =>
     typeof document === "undefined"
@@ -398,6 +399,7 @@ function RootComponent() {
       salaryPath !== salaryDocument ||
       coverPath !== coverDocument ||
       dashboardPath !== dashboardDocument ||
+      checkoutPath !== checkoutDocument ||
       advertisingBoundaryChanged
     )
       window.location.replace(
@@ -419,6 +421,8 @@ function RootComponent() {
     pathname,
     dashboardPath,
     dashboardDocument,
+    checkoutPath,
+    checkoutDocument,
     advertisingBoundaryChanged,
   ]);
 
@@ -427,6 +431,7 @@ function RootComponent() {
     salaryPath !== salaryDocument ||
     coverPath !== coverDocument ||
     dashboardPath !== dashboardDocument ||
+    checkoutPath !== checkoutDocument ||
     advertisingBoundaryChanged
   )
     return (
@@ -437,6 +442,7 @@ function RootComponent() {
   if (checkerDocument) return <CheckerShell />;
   if (salaryDocument) return <CheckerShell salary />;
   if (coverDocument) return <CheckerShell coverLetter />;
+  if (checkoutDocument) return <CheckerShell checkout />;
   if (dashboardDocument) return <DashboardDocument />;
 
   return (

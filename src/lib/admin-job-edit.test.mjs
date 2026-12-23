@@ -175,6 +175,8 @@ async function fixture({ row = baseJob(), loading = false, respond } = {}) {
       SectionsBuilder: "SectionsBuilder",
     },
     "@/lib/slug": { slugify: (v) => v, uniqueSlug: () => "offline-slug" },
+    "@/components/job-thumbnails/JobThumbnailStudio": { JobThumbnailStudio: "thumbnail-studio" },
+    "@/components/JobArticleSections": { JobArticleSections: "article-sections-preview" },
   };
   for (const [name, exports] of Object.entries({
     button: ["Button"],
@@ -199,6 +201,10 @@ async function fixture({ row = baseJob(), loading = false, respond } = {}) {
       { context },
     );
   const form = compile("../components/JobForm.tsx");
+  const articleModel = compile("./job-article.ts");
+  await articleModel.link(() => assert.fail("Article presentation model must be dependency-free"));
+  await articleModel.evaluate();
+  definitions["@/lib/job-article"] = articleModel.namespace;
   cache.set("@/components/JobForm", form);
   const link = async (name) => {
     if (!cache.has(name)) {
@@ -258,8 +264,82 @@ async function fixture({ row = baseJob(), loading = false, respond } = {}) {
       find(formTree, (n) => n.props?.label === label && typeof n.props.onChange === "function")
         ?.props.value,
     save: () => formTree.props.onSubmit({ preventDefault() {} }),
+    heading(key, value) {
+      const field = find(
+        formTree,
+        (node) =>
+          node.props?.label === articleModel.namespace.JOB_ARTICLE_HEADINGS[key] &&
+          node.props?.children?.props?.maxLength === 160,
+      );
+      assert.ok(field, "Heading customization field exists");
+      field.props.children.props.onChange({ target: { value } });
+      render();
+    },
+    customSections: () => find(formTree, (node) => node.type === "SectionsBuilder").props,
+    preview: () => find(formTree, (node) => node.type === "article-sections-preview")?.props,
   };
 }
+
+test("customizing a heading preserves original job fields and reaches the unsaved preview and save payload", async () => {
+  const row = baseJob();
+  const f = await fixture({ row });
+  f.heading("job_description", "A closer look at the opportunity");
+  assert.equal(f.preview().sections[0].title, "A closer look at the opportunity");
+  assert.equal(f.preview().sections[0].body, row.job_description);
+  assert.deepEqual(f.customSections().value, []);
+  await f.save();
+  const payload = f.state.payloads[0];
+  assert.equal(payload.job_description, row.job_description);
+  assert.equal(payload.job_title, row.job_title);
+  assert.equal(payload.apply_link, row.apply_link);
+  assert.deepEqual(payload.custom_sections, [
+    { title: "A closer look at the opportunity", content: "", headingFor: "job_description" },
+  ]);
+});
+
+test("existing heading overrides survive editing and reordering custom sections without losing content", async () => {
+  const custom = [
+    { title: "First original", content: "<p>First body</p>" },
+    { title: "Second original", content: "<p>Second body</p>" },
+  ];
+  const row = {
+    ...baseJob(),
+    custom_sections: [
+      ...custom,
+      { title: "Role in detail", content: "", headingFor: "job_description" },
+    ],
+  };
+  const f = await fixture({ row });
+  assert.equal(f.preview().sections[0].title, "Role in detail");
+  assert.deepEqual(plain(f.customSections().value), custom);
+  f.customSections().onChange([...custom].reverse());
+  f.render();
+  await f.save();
+  assert.deepEqual(
+    f.state.payloads[0].custom_sections,
+    [...custom].reverse().concat(row.custom_sections[2]),
+  );
+  assert.equal(row.custom_sections[0].title, "First original");
+});
+
+test("clearing a per-article heading restores the editorial default and removes only its metadata", async () => {
+  const row = {
+    ...baseJob(),
+    custom_sections: [
+      { title: "Keep custom", content: "<p>Keep original</p>" },
+      { title: "Role in detail", content: "", headingFor: "job_description" },
+      { title: "Apply here", content: "", headingFor: "application_process" },
+    ],
+  };
+  const f = await fixture({ row });
+  f.heading("job_description", "");
+  assert.equal(f.preview().sections[0].title, "Explore This Career Opportunity");
+  await f.save();
+  assert.deepEqual(f.state.payloads[0].custom_sections, [
+    row.custom_sections[0],
+    row.custom_sections[2],
+  ]);
+});
 
 test("unsaved toggles survive busy parent renders without reinitialization", async () => {
   let complete;

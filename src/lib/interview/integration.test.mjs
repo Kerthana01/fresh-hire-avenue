@@ -15,6 +15,7 @@ import {
 } from "@tanstack/react-router";
 import { createRequestHandler, defaultRenderHandler } from "@tanstack/react-router/ssr/server";
 import ts from "typescript";
+import { checkoutTestModules } from "../services/checkout-test-support.mjs";
 
 const base = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, base), "utf8");
@@ -34,7 +35,9 @@ after(() => {
 
 async function load(file, defs = {}, { env = dev, dynamic, globals = {}, append = "" } = {}) {
   defs = {
+    ...checkoutTestModules,
     "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    "@/components/blog/HomepageBlogSection": { HomepageBlogSection: "blog-homepage" },
     "@/components/services/ProfessionalServicesSection": {
       ProfessionalServicesSection: "services-section",
     },
@@ -90,6 +93,8 @@ async function load(file, defs = {}, { env = dev, dynamic, globals = {}, append 
   function linker(name, parent) {
     if (Object.hasOwn(defs, name)) return get(name);
     if (name === "@/lib/services/release") return get("lib/services/release.ts");
+    if (name === "@/lib/blog/release") return get("lib/blog/release.ts");
+    if (name === "@/lib/dashboard/model") return get("lib/dashboard/model.ts");
     if (name.startsWith("@/lib/interview/")) return get(name.replace("@/", "") + ".ts");
     assert.ok(name.startsWith("."), "Unapproved import: " + name);
     return get(
@@ -472,6 +477,7 @@ const icons = Object.fromEntries(
     "LogIn",
     "LogOut",
     "LayoutDashboard",
+    "UserRound",
   ].map((name) => [name, "svg"]),
 );
 const hooks = { useState: (v) => [v, () => {}], useEffect() {} };
@@ -504,7 +510,7 @@ test("homepage adds Start Preparing while preserving all three existing tools an
   assert.equal(cards.length, 4);
   const interview = cards.find((card) => card.props.id === "interview-preparation");
   assert.ok(interview);
-  assert.match(text(interview), /Available Now/);
+  assert.doesNotMatch(text(interview), /Available Now/);
   assert.match(
     text(interview),
     /free.*interview questions.*aptitude practice.*self-guided mock interviews/,
@@ -607,9 +613,10 @@ test("footer provides the interview hub link and keeps isolated tool anchors", (
   const code = read("components/Footer.tsx");
   assert.match(code, /<Link to="\/interview-preparation"/);
   assert.doesNotMatch(code, /hash: "interview-preparation"/);
-  for (const path of ["ats-resume-checker", "cover-letter-generator"])
+  for (const path of ["ats-resume-checker", "cover-letter-generator", "in-hand-salary-calculator"])
     assert.match(code, new RegExp(`<a\\s+href="/tools/${path}"`));
-  assert.doesNotMatch(code, /\/dashboard|in-hand-salary-calculator/);
+  assert.match(code, /developmentDashboardNavigationAllowed\(import.meta.env\) &&/);
+  assert.match(code, /salaryPreview &&/);
 });
 test("privacy and terms disclose actual memory, reset, self-assessment and educational limits", () => {
   const privacy = read("routes/privacy.tsx").replace(/\s+/g, " ");

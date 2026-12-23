@@ -1,4 +1,5 @@
 import { advertisingDocuments } from "../advertising/test-support.mjs";
+import { checkoutTestModules } from "../services/checkout-test-support.mjs";
 // Offline VM/React-render tests only: no server, browser, database or network.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -34,6 +35,7 @@ async function load(
   definitions,
   { globals = {}, append = "", env = { PROD: true, MODE: "production" }, dynamic } = {},
 ) {
+  definitions = { ...checkoutTestModules, ...definitions };
   const context = createContext({ ...globals });
   const source = ts.transpileModule(read(file) + append, {
     compilerOptions: {

@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { checkoutHref } from "@/lib/services/checkout";
+import { localCheckoutPreviewAllowed } from "@/lib/services/release";
 import {
   deliveryLabel,
   getVariant,
@@ -91,9 +93,10 @@ export function ServiceDetail({
             </div>
             <p className="mt-3 text-xs leading-6 text-muted-foreground">
               Work and delivery timelines begin after payment confirmation and receipt of necessary
-              information. Revision requests must be made within seven calendar days of delivery,
-              within the included allowance. Correction and applicable refund rights remain
-              preserved.
+              information. Revision requests must be made within seven calendar days of initial
+              delivery, within the included allowance. Re-delivery does not restart this window or
+              prevent requests for remaining included revisions within the original window.
+              Correction and applicable refund rights remain preserved.
             </p>
           </section>
           <section>
@@ -167,7 +170,18 @@ export function ServiceDetail({
               Enquiries are free. Sending an enquiry does not confirm a booking, appointment or
               order.
             </p>
-            <Button asChild className="mt-5 h-auto min-h-12 w-full whitespace-normal py-3">
+            {localCheckoutPreviewAllowed(import.meta.env) && (
+              <Button asChild className="mt-5 h-auto min-h-12 w-full whitespace-normal py-3">
+                <a href={checkoutHref(service.slug + ":" + variant.id)}>
+                  Book Now <ArrowRight className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
+              </Button>
+            )}
+            <Button
+              asChild
+              variant="outline"
+              className="mt-3 h-auto min-h-12 w-full whitespace-normal py-3"
+            >
               <Link
                 to="/career-services/enquire"
                 search={{ service: service.slug, variant: variant.id }}

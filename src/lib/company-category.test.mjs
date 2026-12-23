@@ -21,6 +21,10 @@ after(() => {
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const jsx = (type, props) => ({ type, props });
 async function load(file, definitions) {
+  definitions = {
+    "@/components/advertising/AdvertisingJobGrid": { AdvertisingJobGrid: "advertising-job-grid" },
+    ...definitions,
+  };
   const context = createContext({});
   const source = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: {

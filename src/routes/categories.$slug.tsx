@@ -253,7 +253,7 @@ function CategoryPage() {
             )}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             {items.map((job) => (
               <JobCard key={job.slug} job={job} />
             ))}

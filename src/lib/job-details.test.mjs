@@ -7,6 +7,8 @@ import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 import { createClient } from "@supabase/supabase-js";
 import { format } from "date-fns";
 import ts from "typescript";
+import { loadAdvertising } from "./advertising/test-support.mjs";
+const advertisingPlan = await loadAdvertising("lib/advertising/placements.ts");
 
 const originalFetch = globalThis.fetch;
 let networkCalls = 0;
@@ -24,6 +26,10 @@ const icons = (...names) => Object.fromEntries(names.map((name) => [name, name])
 async function load(file, definitions = {}, globals = {}) {
   definitions = {
     "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    "@/lib/advertising/placements": {
+      articleAdBreaks: advertisingPlan.articleAdBreaks,
+      previewArticleBreaks: advertisingPlan.previewArticleBreaks,
+    },
     ...definitions,
   };
   const context = createContext(globals);
@@ -60,6 +66,7 @@ async function load(file, definitions = {}, globals = {}) {
 const seo = await load("./seo-schema.ts");
 const sanitizer = await load("./sanitize-html.ts");
 const slugs = await load("./slug.ts");
+const articleModel = await load("./job-article.ts");
 const ui = {
   "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
   "@/components/ui/button": { Button: "button" },
@@ -69,7 +76,12 @@ const ui = {
 const sections = await load("../components/SectionsBuilder.tsx", {
   ...ui,
   "@/components/RichTextEditor": { RichTextEditor: "editor" },
+  "@/lib/job-article": articleModel,
   "lucide-react": icons("ArrowDown", "ArrowUp", "Plus", "Trash2"),
+});
+const articleRenderer = await load("../components/JobArticleSections.tsx", {
+  ...ui,
+  "@/lib/sanitize-html": sanitizer,
 });
 const warning = await load("../components/ScamWarning.tsx", {
   ...ui,
@@ -190,6 +202,8 @@ async function fixture({
       },
       "@/lib/seo-schema": seo,
       "@/components/SectionsBuilder": sections,
+      "@/components/JobArticleSections": articleRenderer,
+      "@/lib/job-article": articleModel,
       "@/lib/sanitize-html": sanitizer,
       "@/components/ScamWarning": warning,
       "@/lib/slug": slugs,
@@ -352,6 +366,121 @@ test("table of contents has unique, existing targets including normalized custom
   assert.equal(all(tree, (node) => node.props?.["aria-current"] === "page").length, 1);
 });
 
+test("public article and table of contents use exactly matching editorial headings", async () => {
+  const f = await fixture();
+  const tree = f.render();
+  const nav = all(tree, (node) => node.props?.["aria-labelledby"] === "job-contents-title")[0];
+  for (const { id, key } of articleModel.JOB_BODY_SECTIONS) {
+    const section = all(tree, (node) => node.props?.id === id)[0];
+    assert.equal(
+      text(all(section, (node) => node.type === "h2")[0]),
+      articleModel.JOB_ARTICLE_HEADINGS[key],
+    );
+    assert.equal(
+      text(all(nav, (node) => node.props?.href === "#" + id)[0]).slice(2),
+      articleModel.JOB_ARTICLE_HEADINGS[key],
+    );
+  }
+  const apply = all(tree, (node) => node.props?.id === "apply")[0];
+  assert.equal(
+    text(all(apply, (node) => node.type === "h2")[0]),
+    articleModel.JOB_ARTICLE_HEADINGS.application_process,
+  );
+});
+
+test("per-article heading overrides reach the public section and TOC without changing schema or text", async () => {
+  const job = baseJob();
+  const before = JSON.stringify(job);
+  const originalDescription = job.job_description;
+  job.custom_sections = articleModel.withJobHeading(
+    job.custom_sections,
+    "job_description",
+    "A closer look at this role",
+  );
+  job.custom_sections = articleModel.withJobHeading(
+    job.custom_sections,
+    "application_process",
+    "Apply through the employer",
+  );
+  const f = await fixture({ job });
+  const tree = f.render();
+  assert.equal(
+    text(
+      all(
+        all(tree, (node) => node.props?.id === "job-description")[0],
+        (node) => node.type === "h2",
+      )[0],
+    ),
+    "A closer look at this role",
+  );
+  assert.ok(text(tree).includes(originalDescription));
+  assert.equal(all(tree, (node) => node.props?.id === "custom-1").length, 0);
+  const schema = JSON.parse(
+    f.options.head({ loaderData: job, params: { slug: job.slug } }).scripts[0].children,
+  );
+  const previousJob = JSON.parse(before);
+  assert.deepEqual(plain(schema), plain(seo.jobPostingSchema(previousJob)));
+  assert.ok(
+    all(tree, (node) => node.props?.href === "#apply").some((node) =>
+      text(node).includes("Apply through the employer"),
+    ),
+  );
+});
+
+test("whitespace fields and visually empty custom sections produce neither headings nor TOC entries", async () => {
+  const job = {
+    ...baseJob(),
+    responsibilities: " \n\t ",
+    qualification: " ",
+    custom_sections: [
+      { title: "Additional Information", content: "<p>&nbsp;</p>" },
+      { title: "Source", content: "<script>hidden()</script>" },
+      { title: "Interview Preparation", content: "<p>Existing preparation text</p>" },
+    ],
+  };
+  const tree = (await fixture({ job })).render();
+  for (const id of ["responsibilities", "qualification"]) {
+    assert.equal(all(tree, (node) => node.props?.id === id).length, 0);
+    assert.equal(all(tree, (node) => node.props?.href === "#" + id).length, 0);
+  }
+  assert.equal(
+    text(
+      all(all(tree, (node) => node.props?.id === "custom-0")[0], (node) => node.type === "h2")[0],
+    ),
+    "How to Prepare for This Opportunity",
+  );
+  assert.equal(all(tree, (node) => node.props?.id === "custom-1").length, 0);
+});
+
+test("nested custom headings render as H3 below H2 without rewriting prose or changing order", async () => {
+  const job = {
+    ...baseJob(),
+    custom_sections: [
+      {
+        title: "Source",
+        content: "<h2>Employer information</h2><p>Original <strong>facts</strong>.</p>",
+      },
+      { title: "Individual guidance", content: "<h3>Preparation</h3><p>Keep this advice.</p>" },
+    ],
+  };
+  const tree = (await fixture({ job })).render();
+  const sections = all(tree, (node) => /^custom-/.test(node.props?.id ?? ""));
+  assert.equal(
+    text(all(sections[0], (node) => node.type === "h2")[0]),
+    "Official Vacancy Information",
+  );
+  assert.equal(text(all(sections[1], (node) => node.type === "h2")[0]), "Individual guidance");
+  assert.equal(
+    all(sections[0], (node) => node.props?.dangerouslySetInnerHTML)[0].props.dangerouslySetInnerHTML
+      .__html,
+    "<h3>Employer information</h3><p>Original <strong>facts</strong>.</p>",
+  );
+  assert.equal(
+    job.custom_sections[0].content,
+    "<h2>Employer information</h2><p>Original <strong>facts</strong>.</p>",
+  );
+});
+
 test("application actions preserve the exact external URL and safe new-tab attributes", async () => {
   const f = await fixture(),
     tree = f.render();
@@ -484,8 +613,7 @@ test("trust guidance, scam warning and WhatsApp integration remain visible witho
     ).length,
   );
   const slots = all(tree, (node) => node.type === "advertising-slot");
-  assert.equal(slots.length, 1);
-  assert.equal(slots[0].props.placement, "job-description");
+  assert.equal(slots.length, 0, "Short articles have no advertising layout requests");
   assert.equal(all(tree, (node) => node.props?.["data-ad-slot"]).length, 0);
 });
 

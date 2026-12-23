@@ -129,7 +129,7 @@ export const services: readonly ServiceDefinition[] = [
       {
         question: "What formats and revisions are included?",
         answer:
-          "Both options include PDF and editable Word formats and two revision rounds. Revision requests must be made within seven calendar days of delivery. Additional work requires a separately approved quotation.",
+          "Both options include PDF and editable Word formats and two revision rounds. Revision requests must be made within seven calendar days of initial delivery. Re-delivery does not restart the window; remaining included revisions may be requested within the original window. Additional work requires a separately approved quotation.",
       },
       {
         question: "Does ATS-friendly guarantee a score or job?",
@@ -251,7 +251,7 @@ export const services: readonly ServiceDefinition[] = [
       {
         question: "What is included?",
         answer:
-          "A professional headline, optimized About section, experience and skills recommendations, and a profile improvement checklist. Two revision rounds are included, with requests within seven calendar days of delivery.",
+          "A professional headline, optimized About section, experience and skills recommendations, and a profile improvement checklist. Two revision rounds are included, with requests within seven calendar days of initial delivery. Re-delivery does not restart the window; remaining included revisions may be requested within the original window.",
       },
       {
         question: "Will this guarantee recruiter contact?",
@@ -316,7 +316,7 @@ export const services: readonly ServiceDefinition[] = [
       {
         question: "What are the delivery and revision limits?",
         answer:
-          "Delivery is 5–7 working days after payment confirmation and receipt of necessary information. Two revision rounds are included, with requests within seven calendar days of delivery.",
+          "Delivery is 5–7 working days after payment confirmation and receipt of necessary information. Two revision rounds are included, with requests within seven calendar days of initial delivery. Re-delivery does not restart the window; remaining included revisions may be requested within the original window.",
       },
     ],
     deliverablesApproval: "approved",
@@ -400,7 +400,7 @@ export const proposedProcess = [
   },
   {
     title: "Review the agreed deliverables",
-    text: "Revision limits follow the catalogue; requests must be made within seven calendar days of delivery. Correction and applicable refund rights are preserved.",
+    text: "Revision limits follow the catalogue; requests must be made within seven calendar days of initial delivery. Re-delivery does not restart the window; remaining included revisions may be requested within the original window. Correction and applicable refund rights are preserved.",
   },
 ] as const;
 export const launchReadiness = [

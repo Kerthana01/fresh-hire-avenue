@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Briefcase, Menu, Moon, Sun, LogIn, LogOut, LayoutDashboard } from "lucide-react";
+import { Menu, Moon, Sun, LogIn, LogOut, LayoutDashboard, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme";
@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getSupabaseRuntimeMode } from "@/lib/supabase-dev-guard";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { localServiceNavigationAllowed } from "@/lib/services/release";
+import { blogNavigationPreviewAllowed } from "@/lib/blog/release";
+import { developmentDashboardNavigationAllowed } from "@/lib/dashboard/model";
 
 const NAV = [
   { to: "/", hash: undefined, label: "Home", preview: false },
@@ -19,7 +21,7 @@ const NAV = [
     ? ([
         { to: "/career-services", hash: undefined, label: "Career Services", preview: false },
       ] as const)
-    : ([{ to: "/", hash: "resume-services", label: "Resume Services", preview: true }] as const)),
+    : []),
 ] as const;
 
 export function Header() {
@@ -29,6 +31,13 @@ export function Header() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const blogPreview = blogNavigationPreviewAllowed(import.meta.env);
+  const blogActive = pathname === "/blog" || pathname.startsWith("/blog/");
+  const dashboardPreview = developmentDashboardNavigationAllowed(import.meta.env);
+  const salaryPreview =
+    import.meta.env?.DEV === true &&
+    import.meta.env?.PROD === false &&
+    import.meta.env?.MODE === "development";
 
   useEffect(() => {
     setMenuOpen(false);
@@ -52,15 +61,32 @@ export function Header() {
           DEVELOPMENT · career-alerts-dev
         </div>
       )}
-      <div className="mx-auto flex min-h-20 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5 font-bold">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <Briefcase className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="text-lg tracking-tight">Career Alerts</span>
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:h-[72px] sm:gap-4 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          aria-label="Career Alerts home"
+          className="block w-[130px] min-w-[120px] shrink rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-[160px] sm:shrink-0"
+        >
+          <img
+            src="/brand/career-alerts-light.png"
+            alt=""
+            width={720}
+            height={129}
+            className="block h-auto w-full dark:hidden"
+          />
+          <img
+            src="/brand/career-alerts-dark.png"
+            alt=""
+            width={720}
+            height={129}
+            className="hidden h-auto w-full dark:block"
+          />
         </Link>
 
-        <nav aria-label="Main navigation" className="ml-auto hidden items-center gap-1 xl:flex">
+        <nav
+          aria-label="Main navigation"
+          className="ml-auto hidden shrink-0 items-center gap-1 whitespace-nowrap xl:flex"
+        >
           {NAV.map((n) =>
             n.hash === "career-tools" ? (
               <details key={n.label} className="group relative">
@@ -70,6 +96,7 @@ export function Header() {
                 <div className="absolute left-0 top-full z-50 mt-2 w-60 rounded-xl border border-border bg-background p-2 shadow-lg">
                   <a
                     href="/tools/ats-resume-checker"
+                    data-google-vignette="false"
                     className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     ATS Resume Checker
@@ -79,6 +106,7 @@ export function Header() {
                   </a>
                   <a
                     href="/tools/cover-letter-generator"
+                    data-google-vignette="false"
                     className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     Free Cover Letter Builder
@@ -86,6 +114,18 @@ export function Header() {
                       Free · Template-based · No account required
                     </span>
                   </a>
+                  {salaryPreview && (
+                    <a
+                      href="/tools/in-hand-salary-calculator"
+                      data-google-vignette="false"
+                      className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      Salary Calculator
+                      <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                        Development preview · Local browser calculations
+                      </span>
+                    </a>
+                  )}
                   <Link
                     to="/"
                     hash="career-tools"
@@ -112,6 +152,15 @@ export function Header() {
               </Link>
             ),
           )}
+          {blogPreview && (
+            <a
+              href="/blog"
+              aria-current={blogActive ? "location" : undefined}
+              className={`rounded-md px-2 py-2 text-[13px] font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary ${blogActive ? "bg-secondary text-primary" : "text-muted-foreground"}`}
+            >
+              Blog <span className="sr-only">· Editorial previews</span>
+            </a>
+          )}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 xl:ml-2">
@@ -121,13 +170,47 @@ export function Header() {
 
           {user ? (
             <>
-              <span className="hidden border-l border-border pl-3 text-xs text-muted-foreground 2xl:block">
-                My Dashboard
-                <span className="mt-0.5 block text-[10px]">Coming soon</span>
-              </span>
+              {dashboardPreview ? (
+                <details className="relative hidden sm:block">
+                  <summary
+                    aria-label="My account"
+                    className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-md hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
+                  >
+                    <UserRound className="h-4 w-4" aria-hidden="true" />
+                  </summary>
+                  <nav
+                    aria-label="My account"
+                    className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-border bg-background p-2 shadow-lg"
+                  >
+                    {[
+                      ["/dashboard", "My Dashboard"],
+                      ["/dashboard/profile", "My profile"],
+                      ["/dashboard/saved-jobs", "Saved jobs"],
+                      ["/dashboard/applications", "Application tracker"],
+                    ].map(([href, label]) => (
+                      <a
+                        key={href}
+                        href={href}
+                        data-google-vignette="false"
+                        className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        {label}
+                      </a>
+                    ))}
+                    <p className="px-3 py-2 text-xs text-muted-foreground">
+                      Private development preview
+                    </p>
+                  </nav>
+                </details>
+              ) : (
+                <span className="hidden border-l border-border pl-3 text-xs text-muted-foreground 2xl:block">
+                  My Dashboard
+                  <span className="mt-0.5 block text-[10px]">Coming soon</span>
+                </span>
+              )}
               {isAdmin && (
                 <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-                  <a href="/admin">
+                  <a href="/admin" data-google-vignette="false">
                     <LayoutDashboard className="h-4 w-4" /> Admin
                   </a>
                 </Button>
@@ -146,8 +229,8 @@ export function Header() {
             </>
           ) : (
             <Button size="sm" asChild className="h-10 px-3 sm:px-4">
-              <a href="/auth">
-                <LogIn className="h-4 w-4" /> Sign in
+              <a href="/auth" data-google-vignette="false">
+                <LogIn className="hidden h-4 w-4 sm:block" /> Sign in
               </a>
             </Button>
           )}
@@ -170,7 +253,27 @@ export function Header() {
               aria-describedby={undefined}
             >
               <h2 id="mobile-navigation-title" className="mt-6 text-lg font-semibold">
-                Career Alerts
+                <Link
+                  to="/"
+                  onClick={() => setMenuOpen(false)}
+                  className="block w-[130px] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                >
+                  <span className="sr-only">Career Alerts</span>
+                  <img
+                    src="/brand/career-alerts-light.png"
+                    alt=""
+                    width={720}
+                    height={129}
+                    className="block h-auto w-full dark:hidden"
+                  />
+                  <img
+                    src="/brand/career-alerts-dark.png"
+                    alt=""
+                    width={720}
+                    height={129}
+                    className="hidden h-auto w-full dark:block"
+                  />
+                </Link>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">Your next step, with direction.</p>
               <nav aria-label="Mobile navigation" className="mt-6 flex flex-col gap-1">
@@ -199,6 +302,7 @@ export function Header() {
                       <>
                         <a
                           href="/tools/ats-resume-checker"
+                          data-google-vignette="false"
                           onClick={() => setMenuOpen(false)}
                           className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
                         >
@@ -206,24 +310,74 @@ export function Header() {
                         </a>
                         <a
                           href="/tools/cover-letter-generator"
+                          data-google-vignette="false"
                           onClick={() => setMenuOpen(false)}
                           className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           Free Cover Letter Builder
                         </a>
+                        {salaryPreview && (
+                          <a
+                            href="/tools/in-hand-salary-calculator"
+                            data-google-vignette="false"
+                            onClick={() => setMenuOpen(false)}
+                            className="ml-3 block min-h-11 rounded-lg px-3 py-3 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                          >
+                            Salary Calculator
+                            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                              Development preview
+                            </span>
+                          </a>
+                        )}
                       </>
                     )}
                   </div>
                 ))}
+                {blogPreview && (
+                  <a
+                    href="/blog"
+                    aria-current={blogActive ? "location" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary ${blogActive ? "bg-secondary text-primary" : "text-muted-foreground"}`}
+                  >
+                    Blog
+                    <span className="text-xs font-normal text-muted-foreground">
+                      Editorial previews
+                    </span>
+                  </a>
+                )}
               </nav>
               <div className="mt-6 space-y-2 border-t border-border pt-4">
                 {user ? (
-                  <p className="px-3 py-2 text-sm text-muted-foreground">
-                    My Dashboard · Coming soon
-                  </p>
+                  dashboardPreview ? (
+                    <nav aria-label="My account" className="space-y-1">
+                      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        My account · Development
+                      </p>
+                      {[
+                        ["/dashboard", "My Dashboard"],
+                        ["/dashboard/profile", "My profile"],
+                        ["/dashboard/saved-jobs", "Saved jobs"],
+                        ["/dashboard/applications", "Application tracker"],
+                      ].map(([href, label]) => (
+                        <a
+                          key={href}
+                          href={href}
+                          onClick={() => setMenuOpen(false)}
+                          className="flex min-h-11 items-center rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          {label}
+                        </a>
+                      ))}
+                    </nav>
+                  ) : (
+                    <p className="px-3 py-2 text-sm text-muted-foreground">
+                      My Dashboard · Coming soon
+                    </p>
+                  )
                 ) : (
                   <Button asChild className="w-full">
-                    <a href="/auth" onClick={() => setMenuOpen(false)}>
+                    <a href="/auth" data-google-vignette="false" onClick={() => setMenuOpen(false)}>
                       Sign in
                     </a>
                   </Button>
@@ -231,6 +385,7 @@ export function Header() {
                 {isAdmin && (
                   <a
                     href="/admin"
+                    data-google-vignette="false"
                     onClick={() => setMenuOpen(false)}
                     className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary"
                   >

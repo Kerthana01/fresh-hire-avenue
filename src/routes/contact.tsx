@@ -1,174 +1,182 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Instagram, Linkedin, Mail, MessageCircle, Twitter, Youtube } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { ArrowUpRight, Instagram, Linkedin, MessageCircle, Twitter, Youtube } from "lucide-react";
+import { ContactComposer } from "@/components/ContactComposer";
 import { ScamWarning } from "@/components/ScamWarning";
-import { CONTACT_EMAIL } from "@/lib/seo-schema";
+import { CONTACT_INTRODUCTION } from "@/lib/contact";
+import { SITE_URL } from "@/lib/seo-schema";
 
 const CONTACT_LINKS = [
   {
     label: "LinkedIn",
-    description: "Connect professionally for collaborations and updates.",
+    description: "Professional updates and connections.",
     href: "https://www.linkedin.com/in/kerthana-s/",
     Icon: Linkedin,
   },
   {
     label: "X (Twitter)",
-    description: "Follow quick announcements and career updates.",
+    description: "Career Alerts announcements and updates.",
     href: "https://x.com/kerthanak528",
     Icon: Twitter,
   },
   {
     label: "Instagram",
-    description: "Follow Career Alerts for visual job update highlights.",
+    description: "Job updates and career highlights.",
     href: "https://www.instagram.com/career.alerts__/",
     Icon: Instagram,
   },
   {
     label: "YouTube",
-    description: "Subscribe for career guidance and job alert content.",
-    href: "http://www.youtube.com/@CareerAlerts-v4l",
+    description: "Career guidance and job alert content.",
+    href: "https://www.youtube.com/@CareerAlerts-v4l",
     Icon: Youtube,
   },
   {
     label: "WhatsApp Channel",
-    description: "Join for instant freshers, internship, and off-campus alerts.",
+    description: "Broadcast updates, not a private enquiry inbox.",
     href: "https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34",
     Icon: MessageCircle,
   },
 ] as const;
 
+const description =
+  "Contact Career Alerts for general enquiries, job listing requests, partnerships, collaborations and content corrections.";
+
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contact — Career Alerts" },
-      { name: "description", content: "Get in touch with Career Alerts for partnership, listing requests or support." },
-      { property: "og:title", content: "Contact — Career Alerts" },
-      { property: "og:description", content: "Reach the Career Alerts team for partnerships, listing requests, or support." },
-      { property: "og:url", content: "https://careeralerts.co.in/contact" },
-      { property: "og:image", content: "https://careeralerts.co.in/og-image.jpg" },
-      { name: "twitter:title", content: "Contact — Career Alerts" },
-      { name: "twitter:description", content: "Reach the Career Alerts team for partnerships, listing requests, or support." },
-      { name: "twitter:image", content: "https://careeralerts.co.in/og-image.jpg" },
+      { title: "Contact Us | Career Alerts" },
+      { name: "description", content: description },
+      { property: "og:title", content: "Contact Us | Career Alerts" },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_URL}/contact` },
+      { property: "og:image", content: `${SITE_URL}/og-image.jpg` },
+      { name: "twitter:title", content: "Contact Us | Career Alerts" },
+      { name: "twitter:description", content: description },
+      { name: "twitter:image", content: `${SITE_URL}/og-image.jpg` },
     ],
-    links: [{ rel: "canonical", href: "https://careeralerts.co.in/contact" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/contact` }],
   }),
   component: ContactPage,
 });
 
-function ContactForm() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-
-  const disabled = !name.trim() || !email.trim() || !message.trim();
-
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (disabled) return;
-    const body = `Name: ${name.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`;
-    const href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-      subject.trim() || "Career Alerts enquiry",
-    )}&body=${encodeURIComponent(body)}`;
-    window.location.href = href;
-  };
-
-  return (
-    <form onSubmit={onSubmit} className="mt-6 grid gap-4 rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-2">
-          <Label htmlFor="cf-name">Your name</Label>
-          <Input id="cf-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} required />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="cf-email">Your email</Label>
-          <Input id="cf-email" type="email" value={email} maxLength={255} onChange={(e) => setEmail(e.target.value)} required />
-        </div>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="cf-subject">Subject</Label>
-        <Input
-          id="cf-subject"
-          value={subject}
-          maxLength={150}
-          placeholder="Job correction, listing request, partnership…"
-          onChange={(e) => setSubject(e.target.value)}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="cf-message">Message</Label>
-        <Textarea id="cf-message" rows={5} value={message} maxLength={2000} onChange={(e) => setMessage(e.target.value)} required />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={disabled}>Send message</Button>
-        <span className="text-xs text-muted-foreground">
-          This opens your email app with the message ready to send to {CONTACT_EMAIL}.
-        </span>
-      </div>
-    </form>
-  );
-}
-
 function ContactPage() {
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-16">
-      <h1 className="text-4xl font-bold tracking-tight">Contact us</h1>
-      <p className="mt-4 text-muted-foreground">
-        Career Alerts is run by one person, Kerthana. Questions, listing requests, partnership
-        enquiries, and corrections to a job post all reach the same inbox.
-      </p>
-
-      <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[image:var(--gradient-hero)] text-primary-foreground">
-            <Mail className="h-5 w-5" aria-hidden="true" />
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex items-center gap-2 text-xs text-muted-foreground"
+      >
+        <Link
+          to="/"
+          className="rounded hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Home
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Contact us</span>
+      </nav>
+      <header className="relative isolate overflow-hidden rounded-3xl border border-primary/15 bg-secondary/40 px-6 py-9 sm:px-10 sm:py-12 lg:px-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 -z-10 h-80 w-80 rounded-full bg-primary/5"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-32 right-16 -z-10 h-64 w-64 rounded-full border border-primary/10"
+        />
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+          A conversation with Career Alerts
+        </p>
+        <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+          Let’s connect.
+        </h1>
+        <p className="mt-5 max-w-3xl text-base leading-8 text-muted-foreground">
+          {CONTACT_INTRODUCTION}
+        </p>
+        <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-foreground">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />
+            Founded &amp; managed by Kerthana
           </span>
-          <div>
-            <p className="font-semibold text-foreground">Email us directly</p>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-sm text-primary hover:underline">
-              {CONTACT_EMAIL}
-            </a>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Reporting an inaccurate or expired listing? Include the job page link — see the{" "}
-              <Link to="/editorial-policy" className="text-primary hover:underline">corrections policy</Link>.
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />
+            No account required
+          </span>
+        </div>
+      </header>
+
+      <div className="mt-10 sm:mt-12">
+        <ContactComposer />
+      </div>
+
+      <section
+        aria-labelledby="corrections-note-title"
+        className="mt-10 rounded-2xl border border-border bg-card p-6 sm:mt-12 sm:p-8"
+      >
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="max-w-2xl">
+            <h2 id="corrections-note-title" className="text-xl font-semibold tracking-tight">
+              Help us keep career information useful.
+            </h2>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+              For a correction, include the affected page, the detail that needs attention and an
+              official supporting source. Our editorial policy explains how we review information.
             </p>
           </div>
-        </div>
-        <Button asChild className="sm:shrink-0">
-          <a href={`mailto:${CONTACT_EMAIL}`}>Write an email</a>
-        </Button>
-      </div>
-
-      <h2 className="mt-10 text-2xl font-semibold tracking-tight">Send a message</h2>
-      <ContactForm />
-
-      <h2 className="mt-12 text-2xl font-semibold tracking-tight">Official channels</h2>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {CONTACT_LINKS.map(({ label, description, href, Icon }, index) => (
-          <a
-            key={label}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open Career Alerts ${label}`}
-            className="group flex items-start gap-3 rounded-2xl border border-border/70 bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          <Link
+            to="/editorial-policy"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${index === 0 ? "bg-[image:var(--gradient-hero)] text-primary-foreground" : "bg-[image:var(--gradient-accent)] text-accent-foreground"}`}>
-              <Icon className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block font-semibold text-foreground group-hover:text-primary">{label}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{description}</span>
-            </span>
-          </a>
-        ))}
-      </div>
+            Editorial &amp; corrections policy
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
 
-      <ScamWarning className="mt-10" />
+      <section aria-labelledby="official-channels-title" className="mt-10 sm:mt-12">
+        <h2 id="official-channels-title" className="text-2xl font-semibold tracking-tight">
+          Follow Career Alerts
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Explore our existing channels for updates. These links are separate from contact-form
+          delivery.
+        </p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CONTACT_LINKS.map(({ label, description: detail, href, Icon }) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open Career Alerts ${label} (opens in a new tab)`}
+              className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-primary">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-foreground group-hover:text-primary">
+                  {label}
+                </span>
+                <span className="mt-1 block text-xs leading-6 text-muted-foreground">{detail}</span>
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-10 sm:mt-12">
+        <ScamWarning />
+      </div>
+      <p className="mt-6 text-center text-xs leading-6 text-muted-foreground">
+        Please read our{" "}
+        <Link to="/privacy" className="text-primary underline underline-offset-2">
+          privacy policy
+        </Link>{" "}
+        before sharing information.
+      </p>
     </div>
   );
 }

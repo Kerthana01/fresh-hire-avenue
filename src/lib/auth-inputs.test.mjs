@@ -173,8 +173,19 @@ async function fixture({ signIn, signUp, returnTo, user = null, loading = false 
     }).outputText,
     { context },
   );
-  await route.link((name) => {
+  await route.link(async (name) => {
     if (name === "@/lib/dashboard/model") return model;
+    if (name === "@/lib/services/orders/auth-return") {
+      const returns = new SourceTextModule(
+        ts.transpileModule(read("services/orders/auth-return.ts"), {
+          compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        }).outputText,
+        { context },
+      );
+      await returns.link(() => model);
+      await returns.evaluate();
+      return returns;
+    }
     assert.ok(definitions[name], name);
     return synthetic(definitions[name]);
   });

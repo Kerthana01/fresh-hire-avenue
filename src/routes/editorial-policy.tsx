@@ -75,13 +75,41 @@ function EditorialPolicyPage() {
           as a pointer to the official posting, and confirm details there.
         </p>
 
-        <h2>Corrections policy</h2>
+        <h2>Career resources and article drafts</h2>
         <p>
-          If a listing is wrong, expired, duplicated, or should not be here, tell us and it will be
-          corrected or removed. Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with:
+          Career Resources articles are currently unlisted development previews, not published
+          guidance. Initial drafts are AI-assisted and require owner review. No author is assigned
+          merely because Kerthana operates this website, and no expert review or professional
+          qualification is implied. Confirmed author attribution and public activation require
+          separate approval.
+        </p>
+        <p>
+          Articles should offer original explanations, practical examples and clearly labelled
+          fictional scenarios. Changing factual claims are checked against primary sources where
+          possible. Each reference identifies its purpose and actual check date; a source check does
+          not establish complete article review, endorsement or publication.
+        </p>
+        <p>
+          Publication and substantive revision dates are recorded only when those events occur.
+          Drafts have no invented publication date. We do not update dates merely to appear fresh,
+          claim guaranteed hiring outcomes, or use an article count or word count as a promise of
+          search rankings or AdSense approval. Existing interview guides retain their own URLs
+          rather than being copied into the blog.
+        </p>
+        <p>
+          To suggest an article correction, use the contact address below with the article URL, the
+          statement in question and a relevant source. Do not send personal resumes, identity
+          documents, passwords or financial credentials. If an approved article is later corrected,
+          its meaningful revision should be recorded honestly.
+        </p>
+        <h2>Corrections and takedown requests</h2>
+        <p>
+          If a listing or article is inaccurate, outdated, duplicated, or should not be here, tell
+          us and it will be corrected or removed. Email{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with:
         </p>
         <ul>
-          <li>the link to the job page on Career Alerts,</li>
+          <li>the link to the job or article page on Career Alerts,</li>
           <li>what is inaccurate, and</li>
           <li>the official source or link showing the correct information, if you have it.</li>
         </ul>

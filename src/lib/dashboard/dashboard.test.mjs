@@ -9,6 +9,8 @@ import React from "react";
 import * as jsx from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, dehydrate, defaultShouldDehydrateQuery } from "@tanstack/react-query";
+import * as icons from "lucide-react";
+import { loadBlog, development, production } from "../blog/test-support.mjs";
 
 const originalFetch = globalThis.fetch;
 let requests = 0;
@@ -598,6 +600,8 @@ test("private shell restores authentication and provides a fresh-document sign-i
     v = await ui(f);
   assert.match(v.workspace(), /DEVELOPMENT · career-alerts-dev/);
   assert.match(v.workspace(), /Restoring your dashboard/);
+  assert.match(v.workspace(), /src="\/brand\/career-alerts-light.png"/);
+  assert.match(v.workspace(), /src="\/brand\/career-alerts-dark.png"/);
   f.store.signOut();
   assert.match(v.workspace(), /href="\/auth\?returnTo=%2Fdashboard"/);
   assert.doesNotMatch(v.workspace(), /Open fictional preview|Example workspace|Simulate sign-out/);
@@ -607,7 +611,7 @@ test("prepared public Save Job control remains disabled and is not mounted in jo
   assert.match(read("src/components/dashboard/SaveJobButton.tsx"), /disabled/);
   assert.doesNotMatch(read("src/routes/jobs.$slug.tsx"), /SaveJobButton/);
 });
-test("all dashboard routes are client-only, unlisted and absent from sitemap", () => {
+test("all dashboard routes remain client-only and absent from the public sitemap", () => {
   for (const file of [
     "dashboard.tsx",
     "dashboard.index.tsx",
@@ -617,13 +621,202 @@ test("all dashboard routes are client-only, unlisted and absent from sitemap", (
     "dashboard.tools.tsx",
   ])
     assert.match(read("src/routes/" + file), /ssr: false/);
-  for (const file of [
-    "src/components/Header.tsx",
-    "src/components/Footer.tsx",
-    "src/routes/index.tsx",
-    "src/routes/sitemap[.]xml.ts",
+  assert.doesNotMatch(read("src/routes/sitemap[.]xml.ts"), /\/dashboard/);
+  assert.match(read("src/routes/dashboard.tsx"), /noindex, nofollow/);
+});
+
+test("navigation is development-only while the production access gate remains closed", async () => {
+  const f = await fixture();
+  assert.equal(f.model.DASHBOARD_LIVE_ACCESS, false);
+  assert.equal(
+    f.model.developmentDashboardNavigationAllowed({ DEV: true, PROD: false, MODE: "development" }),
+    true,
+  );
+  for (const mode of [
+    {},
+    { DEV: false, PROD: true, MODE: "production" },
+    { DEV: true, PROD: true, MODE: "development" },
+    { DEV: true, PROD: false, MODE: "production" },
   ])
-    assert.doesNotMatch(read(file), /href=["']\/dashboard|to=["']\/dashboard|loc>[^<]*\/dashboard/);
+    assert.equal(f.model.developmentDashboardNavigationAllowed(mode), false);
+});
+
+async function entryMarkup(file, env, signedIn = false) {
+  const m = await loadBlog(file, {
+    env,
+    append: file === "routes/index.tsx" ? "\nexport { HeroSection };" : "",
+    definitions: {
+      react: React,
+      "react/jsx-runtime": jsx,
+      "lucide-react": icons,
+      "@tanstack/react-router": {
+        Link: ({ to, hash, children, ...props }) =>
+          React.createElement("a", { ...props, href: to + (hash ? "#" + hash : "") }, children),
+        useNavigate: () => () => {},
+        useRouterState: ({ select }) => select({ location: { pathname: "/" } }),
+        createFileRoute: () => (options) => options,
+      },
+      "@tanstack/react-query": {
+        useQuery: () => ({ data: [] }),
+        useSuspenseQuery: () => ({ data: [] }),
+      },
+      "@/lib/theme": { useTheme: () => ({ theme: "light", toggle() {} }) },
+      "@/lib/auth": {
+        useAuth: () => ({
+          user: signedIn ? { id: "PRIVATE_OWNER_MARKER", email: "PRIVATE_EMAIL_MARKER" } : null,
+          isAdmin: false,
+        }),
+      },
+      "@/integrations/supabase/client": { supabase: {} },
+      "@/lib/supabase-dev-guard": { getSupabaseRuntimeMode: () => ({ development: env.DEV }) },
+      "@/components/ui/button": {
+        Button: ({ asChild, children, size: _size, variant: _variant, ...props }) =>
+          asChild
+            ? React.cloneElement(children, props)
+            : React.createElement("button", props, children),
+      },
+      "@/components/ui/input": { Input: (props) => React.createElement("input", props) },
+      "@/components/ui/badge": {
+        Badge: ({ variant: _variant, ...props }) => React.createElement("span", props),
+      },
+      "@/components/ui/sheet": Object.fromEntries(
+        ["Sheet", "SheetContent", "SheetTrigger"].map((n) => [n, ({ children }) => children]),
+      ),
+      "@/components/JobCard": { JobCard: () => null },
+      "@/components/CompanyLogo": { CompanyLogo: () => null },
+      "@/components/advertising/AdSlot": { AdSlot: () => null },
+      "@/components/blog/HomepageBlogSection": { HomepageBlogSection: () => null },
+      "@/components/services/ProfessionalServicesSection": {
+        ProfessionalServicesSection: () => null,
+      },
+      "@/lib/job-queries": {
+        categoryCountsQuery: {},
+        featuredCompaniesQuery: {},
+        latestJobsQuery: {},
+        trendingJobsQuery: {},
+      },
+      "@/lib/seo-schema": {
+        CONTACT_EMAIL: "kerthana.careers@gmail.com",
+        websiteSchema: () => ({}),
+        safeJsonLd: JSON.stringify,
+      },
+      sonner: { toast: {} },
+    },
+  });
+  return renderToStaticMarkup(
+    React.createElement(
+      file === "routes/index.tsx" ? m.HeroSection : file.includes("Header") ? m.Header : m.Footer,
+    ),
+  );
+}
+
+test("homepage and footer offer fresh-document dashboard entry in development only", async () => {
+  for (const mode of [development, production, { DEV: true, PROD: true, MODE: "development" }]) {
+    const home = await entryMarkup("routes/index.tsx", mode),
+      footer = await entryMarkup("components/Footer.tsx", mode);
+    const enabled = mode.DEV === true && mode.PROD === false;
+    for (const html of [home, footer]) assert.equal(html.includes('href="/dashboard"'), enabled);
+    if (enabled) {
+      assert.match(home, /Available Now/);
+      assert.match(home, /My Dashboard/);
+      assert.match(home, /Sign-in required/);
+    } else assert.doesNotMatch(home, /Available Now|My Dashboard/);
+    for (const link of [
+      ...home.matchAll(/<a[^>]*href="\/dashboard"[^>]*>/g),
+      ...footer.matchAll(/<a[^>]*href="\/dashboard"[^>]*>/g),
+    ])
+      assert.doesNotMatch(link[0], /preload|prefetch|onClick|data-router/);
+  }
+});
+
+test("signed-in desktop/mobile account menus expose private routes only in development without account details", async () => {
+  const html = await entryMarkup("components/Header.tsx", development, true);
+  for (const path of [
+    "/dashboard",
+    "/dashboard/profile",
+    "/dashboard/saved-jobs",
+    "/dashboard/applications",
+  ])
+    assert.equal((html.match(new RegExp(`href="${path}"`, "g")) ?? []).length, 2);
+  assert.match(html, /aria-label="My account"/);
+  assert.doesNotMatch(html, /PRIVATE_OWNER_MARKER|PRIVATE_EMAIL_MARKER/);
+  for (const [mode, signedIn] of [
+    [development, false],
+    [production, true],
+  ])
+    assert.doesNotMatch(
+      await entryMarkup("components/Header.tsx", mode, signedIn),
+      /href="\/dashboard/,
+    );
+});
+
+test("restoring authenticated identity locks and clears private state without a premature signed-out signal", async () => {
+  const f = await fixture();
+  await f.store.switchUser(f.PREVIEW_A);
+  const verification = deferred();
+  const phases = [];
+  const unsubscribe = f.store.subscribe(() => phases.push(f.store.getSnapshot().phase));
+  const stop = f.observeDashboardAuth(
+    {
+      getSession: async () => ({
+        data: {
+          session: { user: { id: f.PREVIEW_A }, expires_at: Math.floor(Date.now() / 1000) + 3600 },
+        },
+        error: null,
+      }),
+      getUser: () => verification.promise,
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    },
+    (id) => {
+      void f.store.switchUser(id);
+    },
+    f.store.authenticationFailed,
+    f.store.authenticationStarted,
+  );
+  await tick();
+  assert.equal(f.store.getSnapshot().phase, "locked");
+  assert.equal(f.store.getSnapshot().data, null);
+  assert.equal(phases.includes("signed-out"), false);
+  verification.done({ data: { user: { id: f.PREVIEW_A } }, error: null });
+  await tick();
+  await tick();
+  assert.equal(f.store.getSnapshot().phase, "ready");
+  assert.equal(f.store.getSnapshot().userId, f.PREVIEW_A);
+  assert.equal(phases.includes("signed-out"), false);
+  unsubscribe();
+  stop();
+  f.store.dispose();
+});
+
+test("confirmed anonymous sessions become signed-out and authentication errors remain locked out", async () => {
+  for (const failure of [false, true]) {
+    const f = await fixture();
+    let authReads = 0;
+    const stop = f.observeDashboardAuth(
+      {
+        getSession: async () => ({
+          data: { session: null },
+          error: failure ? Error("Synthetic private detail") : null,
+        }),
+        getUser: async () => {
+          authReads++;
+          throw Error("No user verification without a cached session");
+        },
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      },
+      (id) => {
+        void f.store.switchUser(id);
+      },
+      f.store.authenticationFailed,
+      f.store.authenticationStarted,
+    );
+    await tick();
+    assert.equal(f.store.getSnapshot().phase, failure ? "error" : "signed-out");
+    assert.equal(f.store.getSnapshot().data, null);
+    assert.equal(authReads, 0);
+    stop();
+    f.store.dispose();
+  }
 });
 test("private dashboard queries are excluded from SSR dehydration", () => {
   const source = read("src/router.tsx"),

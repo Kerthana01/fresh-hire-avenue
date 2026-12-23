@@ -4,12 +4,33 @@ import { protectAdvertisingResponse } from "./lib/advertising/documents";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { interviewIndexable } from "./lib/interview/release";
+import { canonicalCheckoutLocation } from "./lib/services/checkout";
+import { careerServicesAvailable, careerServicesPath } from "./lib/services/release";
+import {
+  SERVICE_CHECKOUT_PATH,
+  checkoutDocumentAllowed,
+  protectCheckoutResponse,
+} from "./lib/services/checkout-document";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
+
+function protectAdminResponse(response: Response): Response {
+  const headers = new Headers(response.headers);
+  const robots = headers.get("X-Robots-Tag");
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Robots-Tag", robots ? `${robots}, noindex, nofollow` : "noindex, nofollow");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function protectInterviewIndexing(response: Response, url: URL): Response {
   const headers = new Headers(response.headers);
@@ -25,6 +46,21 @@ function protectInterviewIndexing(response: Response, url: URL): Response {
     statusText: response.statusText,
     headers,
   });
+}
+
+function protectBlogPreview(response: Response): Response {
+  const headers = new Headers(response.headers);
+  const upstream = headers.get("X-Robots-Tag");
+  headers.set("X-Robots-Tag", upstream ? `${upstream}, noindex, nofollow` : "noindex, nofollow");
+  headers.set("Cache-Control", "no-store");
+  headers.set("Referrer-Policy", "no-referrer");
+  return protectAdvertisingResponse(
+    new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    }),
+  );
 }
 
 const CHECKER_PATH = "/tools/ats-resume-checker";
@@ -110,8 +146,113 @@ export default {
       /* Malformed paths never match a valid checker route. */
     }
     const normalized = path.replace(/\/+/g, "/").replace(/\/+$/, "").toLowerCase();
+    if (normalized === "/api/contact") {
+      try {
+        const { handleContact } = await import("./lib/contact-delivery.server");
+        return await handleContact(request);
+      } catch {
+        return Response.json(
+          { outcome: "unavailable" },
+          {
+            status: 503,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Robots-Tag": "noindex, nofollow",
+              "Referrer-Policy": "no-referrer",
+              "X-Content-Type-Options": "nosniff",
+            },
+          },
+        );
+      }
+    }
+    // Deactivated in every mode, regardless of authentication or operator write flags.
+    // Reject before SSR, privileged transports, catalogue reads or payment dispatch.
+    if (!careerServicesAvailable() && careerServicesPath(normalized))
+      return protectCheckoutResponse(
+        new Response("Career Services are temporarily unavailable.", {
+          status: 404,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        }),
+      );
+    if (normalized === "/api/service-orders" || normalized.startsWith("/api/service-orders/")) {
+      if (!checkoutDocumentAllowed(import.meta.env, url))
+        return protectCheckoutResponse(new Response("Not found.", { status: 404 }));
+      try {
+        const { handleServiceOrders } = await import("./lib/services/orders/handlers.server");
+        return await handleServiceOrders(request);
+      } catch {
+        return protectCheckoutResponse(
+          Response.json(
+            {
+              error:
+                "Service requests are temporarily unavailable. Check My Orders before retrying.",
+            },
+            { status: 503 },
+          ),
+        );
+      }
+    }
+    if (normalized === SERVICE_CHECKOUT_PATH || normalized === "/career-services/orders") {
+      const protect = protectCheckoutResponse;
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return protect(new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }));
+      if (!checkoutDocumentAllowed(import.meta.env, url))
+        return protect(new Response("Page not found.", { status: 404 }));
+      const location =
+        normalized === "/career-services/orders"
+          ? "/career-services/orders"
+          : canonicalCheckoutLocation(url);
+      if (url.pathname + url.search !== location)
+        return protect(new Response(null, { status: 303, headers: { Location: location } }));
+      try {
+        const handler = await getServerEntry();
+        const response = await handler.fetch(request, env, ctx);
+        return protect(
+          response.status >= 500
+            ? new Response("The checkout preview is temporarily unavailable.", { status: 500 })
+            : response,
+        );
+      } catch {
+        return protect(
+          new Response("The checkout preview is temporarily unavailable.", { status: 500 }),
+        );
+      }
+    }
     const isInterview =
       normalized === "/interview-preparation" || normalized.startsWith("/interview-preparation/");
+    if (normalized === "/blog" || normalized.startsWith("/blog/")) {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return protectBlogPreview(
+          new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }),
+        );
+      // No production preview endpoint or secret query-parameter bypass.
+      if (
+        !import.meta.env.DEV ||
+        import.meta.env.PROD ||
+        import.meta.env.MODE !== "development" ||
+        url.hostname !== "127.0.0.1" ||
+        url.port !== "8080" ||
+        url.protocol !== "http:"
+      )
+        return protectBlogPreview(new Response("Page not found.", { status: 404 }));
+      if (url.pathname !== normalized)
+        return protectBlogPreview(
+          new Response(null, { status: 303, headers: { Location: normalized + url.search } }),
+        );
+      try {
+        const handler = await getServerEntry();
+        const response = await handler.fetch(request, env, ctx);
+        return protectBlogPreview(
+          response.status >= 500
+            ? new Response("Career resources are temporarily unavailable.", { status: 500 })
+            : response,
+        );
+      } catch {
+        return protectBlogPreview(
+          new Response("Career resources are temporarily unavailable.", { status: 500 }),
+        );
+      }
+    }
     if (normalized === "/dashboard" || normalized.startsWith("/dashboard/")) {
       const protect = protectDashboardResponse;
       if (request.method !== "GET" && request.method !== "HEAD")
@@ -192,7 +333,11 @@ export default {
       const response = await handler.fetch(request, env, ctx);
       const normalizedResponse = await normalizeCatastrophicSsrResponse(response);
       return protectAdvertisingResponse(
-        isInterview ? protectInterviewIndexing(normalizedResponse, url) : normalizedResponse,
+        path === "/admin" || path.startsWith("/admin/")
+          ? protectAdminResponse(normalizedResponse)
+          : isInterview
+            ? protectInterviewIndexing(normalizedResponse, url)
+            : normalizedResponse,
       );
     } catch (error) {
       console.error(error);
@@ -201,7 +346,11 @@ export default {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
       return protectAdvertisingResponse(
-        isInterview ? protectInterviewIndexing(response, url) : response,
+        path === "/admin" || path.startsWith("/admin/")
+          ? protectAdminResponse(response)
+          : isInterview
+            ? protectInterviewIndexing(response, url)
+            : response,
       );
     }
   },

@@ -10,7 +10,7 @@ import {
 } from "@/lib/job-search";
 
 const CARD_FIELDS =
-  "slug,company_name,company_logo,job_title,location,experience,salary,created_at,is_featured";
+  "slug,company_name,company_logo,job_title,location,experience,qualification,salary,created_at,is_featured";
 
 export const PAGE_SIZE = 12;
 

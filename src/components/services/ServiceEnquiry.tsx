@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CONTACT_EMAIL } from "@/lib/seo-schema";
 import {
   ENQUIRE_PRICE_LABEL,
   getOffering,
@@ -16,6 +15,7 @@ import {
   type VariantId,
 } from "@/lib/services/catalogue";
 import { ServicesBreadcrumbs, ServiceTrustNote } from "./ServiceCard";
+import { ServiceContact } from "@/components/services/ServiceContact";
 export function ServiceEnquiry({
   initialService,
   initialVariant,
@@ -94,7 +94,11 @@ export function ServiceEnquiry({
             </p>
           )}
           {href ? (
-            <Button asChild className="mt-6 h-auto min-h-12 w-full whitespace-normal py-3">
+            <Button
+              asChild
+              variant="outline"
+              className="mt-6 h-auto min-h-12 w-full whitespace-normal py-3"
+            >
               <a href={href}>
                 <Mail className="mr-2 h-4 w-4 shrink-0" aria-hidden="true" />
                 Open email app
@@ -113,18 +117,20 @@ export function ServiceEnquiry({
               : "This is an unlisted service preview. Production prices, booking, payment and public enquiries remain disabled."}
           </p>
           {previewAllowed && (
-            <p className="mt-4 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-              If no email application opens, use your email service to write to{" "}
-              <span className="break-all font-medium text-foreground">{CONTACT_EMAIL}</span>
-              {variant && (
-                <>
-                  {" "}
-                  with <span className="font-medium text-foreground">{variant.title}</span> as the
-                  subject
-                </>
-              )}
-              . Do not attach documents or include sensitive details.
-            </p>
+            <div className="mt-4 border-t border-border pt-4">
+              <ServiceContact />
+              <p className="mt-3 text-xs leading-6 text-muted-foreground">
+                If no email application opens, copy the address above into your email service
+                {variant && (
+                  <>
+                    {" "}
+                    with <span className="font-medium text-foreground">{variant.title}</span> as the
+                    subject
+                  </>
+                )}
+                . Do not attach documents or include sensitive details.
+              </p>
+            </div>
           )}
         </section>
         <aside className="space-y-5 rounded-2xl border border-border bg-secondary/30 p-5 sm:p-7">

@@ -798,9 +798,17 @@ test("privileged constructor remains unavailable without its server-only key", a
 test("browser and SSR indicator is absent in production and retained in development-mode builds", async () => {
   const jsx = (type: unknown, props: unknown) => ({ type, props });
   const icons = Object.fromEntries(
-    ["Briefcase", "Menu", "Moon", "Search", "Sun", "LogIn", "LogOut", "LayoutDashboard"].map(
-      (name) => [name, name],
-    ),
+    [
+      "Briefcase",
+      "Menu",
+      "Moon",
+      "Search",
+      "Sun",
+      "LogIn",
+      "LogOut",
+      "LayoutDashboard",
+      "UserRound",
+    ].map((name) => [name, name]),
   );
   const extras = {
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
@@ -817,6 +825,8 @@ test("browser and SSR indicator is absent in production and retained in developm
     "@/components/ui/sheet": { Sheet: "div", SheetContent: "div", SheetTrigger: "button" },
     "@/lib/theme": { useTheme: () => ({ theme: "light", toggle() {} }) },
     "@/lib/services/release": { localServiceNavigationAllowed: () => false },
+    "@/lib/blog/release": { blogNavigationPreviewAllowed: () => false },
+    "@/lib/dashboard/model": { developmentDashboardNavigationAllowed: () => false },
     "@/lib/auth": { useAuth: () => ({ user: null, isAdmin: false }) },
     "@/integrations/supabase/client": { supabase: {} },
   };

@@ -23,7 +23,14 @@ const candidate = {
   hasSearch: false,
   responseStatus: 200,
   placement: "job-description",
-  content: { status: "ready", substantive: true, published: true, reviewed: true },
+  content: {
+    status: "ready",
+    substantive: true,
+    published: true,
+    reviewed: true,
+    articleBreakCount: 1,
+    itemCount: 8,
+  },
   session: "anonymous",
   consent: { status: "granted", verified: true, expiresAt: 2000 },
   now: 1000,
@@ -33,6 +40,8 @@ const proposed = {
   serverActivated: true,
   emergencyDisabled: false,
   publisherVerified: true,
+  accountApproved: true,
+  runtimePrivacyVerified: true,
   publisherId: "ca-pub-0000000000000000",
   slots: { "job-description": "0000000000" },
 };
@@ -96,6 +105,8 @@ for (const [name, patch, reason] of [
   ["missing publisher", { publisherId: "" }, "configuration"],
   ["malformed publisher", { publisherId: "not-a-publisher" }, "configuration"],
   ["unverified publisher", { publisherVerified: false }, "configuration"],
+  ["account not approved", { accountApproved: false }, "account-approval"],
+  ["privacy review missing", { runtimePrivacyVerified: undefined }, "privacy-review"],
   ["missing slot", { slots: {} }, "configuration"],
   ["invalid slot", { slots: { "job-description": "download-now" } }, "configuration"],
 ])
@@ -132,7 +143,7 @@ const excluded = [
   "/interview-preparation/aptitude",
   "/interview-preparation/mock-interview",
   "/interview-preparation/guides/answer-with-star",
-  "/company/example",
+  "/company/example/unknown",
   "/categories/it",
   "/unknown",
   "/jobs/",
@@ -143,11 +154,13 @@ const excluded = [
   "/jobs/%",
   "/jobs/a/b",
 ];
-test("only three explicit placement patterns exist; all protected and unapproved paths are excluded", () => {
+test("only explicit placement patterns exist; all protected and unapproved paths are excluded", () => {
   for (const path of excluded) assert.equal(policy.placementForPath(path), null, path);
   assert.equal(policy.placementForPath("/"), "home-content");
   assert.equal(policy.placementForPath("/jobs"), "job-results");
   assert.equal(policy.placementForPath(candidate.pathname), "job-description");
+  assert.equal(policy.placementForPath("/company/example"), "company-content");
+  assert.equal(policy.placementForPath("/blog/example"), "blog-article");
 });
 const preview = {
   ...candidate,

@@ -1,4 +1,5 @@
 import { advertisingDocuments } from "../advertising/test-support.mjs";
+import { checkoutTestModules } from "../services/checkout-test-support.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
@@ -30,6 +31,7 @@ async function load(
   definitions,
   { globals = {}, append = "", dynamic, env = { PROD: true, MODE: "production" } } = {},
 ) {
+  definitions = { ...checkoutTestModules, ...definitions };
   const context = createContext(globals);
   async function synthetic(values) {
     const m = new SyntheticModule(
@@ -280,14 +282,9 @@ test("calculator files have no persistence, network, reporting or server functio
     assert.doesNotMatch(source, /dangerouslySetInnerHTML|action=|<script|<iframe/);
   }
 });
-test("calculator is unlisted, noindex and has one canonical", async () => {
-  for (const f of [
-    "../../components/Header.tsx",
-    "../../components/Footer.tsx",
-    "../../routes/index.tsx",
-    "../../routes/sitemap[.]xml.ts",
-  ])
-    assert.ok(!read(f).includes(path));
+test("calculator stays excluded from the sitemap, noindex and has one canonical", async () => {
+  assert.ok(!read("../../routes/sitemap[.]xml.ts").includes(path));
+  // Actual development/production entry rendering is covered by activation.test.mjs.
   const m = await load("../../routes/tools.in-hand-salary-calculator.tsx", {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@tanstack/react-router": { createFileRoute: () => (opts) => opts },

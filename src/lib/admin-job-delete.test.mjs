@@ -52,6 +52,9 @@ async function fixture({
   const jsx = (type, props) => ({ type, props });
   const definitions = {
     react: {
+      useState(initial) {
+        return [initial, () => {}];
+      },
       useRef(initial) {
         const index = refIndex++;
         return refs[index] ?? (refs[index] = { current: initial });
@@ -68,9 +71,14 @@ async function fixture({
     },
     "@tanstack/react-query": {
       useQuery(options) {
-        assert.deepEqual(plain(options.queryKey), ["admin", "jobs"]);
+        assert.ok(["jobs", "categories"].includes(options.queryKey[2]));
         // Do not execute a real query; this fixture supplies synthetic rows.
-        return { data: rows, isLoading: false };
+        return {
+          data: options.queryKey[2] === "jobs" ? { items: rows, count: rows.length } : [],
+          isPending: false,
+          isFetching: false,
+          isError: false,
+        };
       },
       useQueryClient: () => ({
         invalidateQueries(options) {
@@ -132,7 +140,35 @@ async function fixture({
     },
     "@/components/ui/button": { Button: "button" },
     "@/components/ui/badge": { Badge: "badge" },
-    "lucide-react": { Plus: "plus", Pencil: "pencil", Trash2: "trash" },
+    "@/components/ui/input": { Input: "input" },
+    "@/lib/auth": {
+      useAuth: () => ({ user: { id: "offline-admin" }, isAdmin: true, loading: false }),
+    },
+    "@/lib/admin/queries": {
+      initialJobFilters: {
+        q: "",
+        page: 1,
+        status: "all",
+        category: "",
+        featured: false,
+        sort: "newest",
+      },
+      adminJobsQuery: () => ({ queryKey: ["admin", "offline-admin", "jobs"] }),
+      adminCategoriesQuery: () => ({ queryKey: ["admin", "offline-admin", "categories"] }),
+    },
+    "@/components/admin/AdminShared": {
+      AdminPageHeading: "heading",
+      AdminState: "state",
+      AdminPagination: "pagination",
+    },
+    "lucide-react": {
+      Plus: "plus",
+      Pencil: "pencil",
+      Trash2: "trash",
+      Search: "search",
+      RefreshCw: "refresh",
+      ArrowUpRight: "arrow",
+    },
     sonner: {
       toast: {
         success: (text) => state.successes.push(text),
@@ -217,7 +253,10 @@ test("confirmed one-row deletion reports success and refreshes the listing", asy
   assert.deepEqual(f.state.requests, [{ table: "jobs", column: "id", jobId: id, fields: "id" }]);
   assert.deepEqual(f.state.successes, ["Job deleted"]);
   assert.deepEqual(f.state.errors, []);
-  assert.deepEqual(f.state.invalidations, [{ queryKey: ["admin", "jobs"] }]);
+  assert.deepEqual(f.state.invalidations, [
+    { queryKey: ["admin", "offline-admin"] },
+    { queryKey: ["jobs"] },
+  ]);
   assert.ok(f.buttons().every((button) => button.props.disabled === false));
 });
 

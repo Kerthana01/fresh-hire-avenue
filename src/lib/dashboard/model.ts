@@ -1,5 +1,12 @@
 // Public/production activation remains disabled. Local authenticated access is separate.
 export const DASHBOARD_LIVE_ACCESS = false;
+export function developmentDashboardNavigationAllowed(mode: {
+  DEV?: boolean;
+  PROD?: boolean;
+  MODE?: string;
+}) {
+  return mode.DEV === true && mode.PROD === false && mode.MODE === "development";
+}
 export interface DashboardEnvironment {
   DEV: boolean;
   MODE: string;

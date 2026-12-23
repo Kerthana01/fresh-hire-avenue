@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { checkoutHref } from "@/lib/services/checkout";
+import { localCheckoutPreviewAllowed } from "@/lib/services/release";
 import {
   deliveryLabel,
   revisionLabel,
@@ -93,15 +95,24 @@ export function ServiceCard({
           Owner-approved catalogue. Written scope and quotation must be accepted before payment. No
           orders are accepted here.
         </p>
-        <Button asChild variant="outline" className="mt-5 min-h-11">
-          <Link
-            to="/career-services/$service"
-            params={{ service: service.slug }}
-            search={variant ? { variant: variant.id } : {}}
-          >
-            View Details <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-          </Link>
-        </Button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {localCheckoutPreviewAllowed(import.meta.env) && (
+            <Button asChild className="min-h-11">
+              <a href={checkoutHref(service.slug + ":" + (variant ?? service.variants[0]).id)}>
+                Book Now <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="outline" className="min-h-11">
+            <Link
+              to="/career-services/$service"
+              params={{ service: service.slug }}
+              search={variant ? { variant: variant.id } : {}}
+            >
+              View Details <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </div>
     </article>
   );

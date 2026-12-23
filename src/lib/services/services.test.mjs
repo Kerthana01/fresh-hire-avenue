@@ -34,6 +34,7 @@ after(() => {
 async function load(path, definitions = {}, { env = development } = {}) {
   definitions = {
     "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    "@/components/blog/HomepageBlogSection": { HomepageBlogSection: "blog-homepage" },
     ...definitions,
   };
   const context = createContext({ URL, Request, Response, Headers });
@@ -76,6 +77,8 @@ async function load(path, definitions = {}, { env = development } = {}) {
     if (Object.hasOwn(definitions, name)) return get(name);
     if (name.startsWith("@/lib/services/")) return get(name.replace("@/", "") + ".ts");
     if (name === "@/lib/seo-schema") return get("lib/seo-schema.ts");
+    if (name === "@/lib/blog/release") return get("lib/blog/release.ts");
+    if (name === "@/lib/dashboard/model") return get("lib/dashboard/model.ts");
     assert.ok(name.startsWith("."), "Unapproved offline dependency: " + name);
     return get(
       new URL(name, new URL(parent.identifier, base)).pathname.slice(base.pathname.length) + ".ts",
@@ -236,7 +239,7 @@ test("email subjects resolve to exactly one of the six approved offering names",
   for (const { service, variant } of catalogue.serviceOfferings()) {
     const url = new URL(catalogue.serviceEnquiryHref(service.slug, variant.id));
     assert.equal(url.protocol, "mailto:");
-    assert.equal(url.pathname, "hello@careeralerts.co.in");
+    assert.equal(url.pathname, "kerthana.careers@gmail.com");
     assert.deepEqual([...url.searchParams.keys()], ["subject"]);
     assert.equal(url.searchParams.get("subject"), variant.title);
     assert.equal(url.hash, "");
@@ -299,6 +302,7 @@ const routeDefinitions = {
   },
   "@/components/services/ServiceDetail": { ServiceDetail: "detail" },
   "@/components/services/ServiceEnquiry": { ServiceEnquiry: "enquiry" },
+  "@/components/services/ServiceContact": { ServiceContact: "service-contact" },
   "@/components/ui/button": { Button: "button" },
   "@/components/ui/badge": { Badge: "badge" },
   "lucide-react": icons,
@@ -368,7 +372,7 @@ test("invalid detail slugs throw the real framework not-found signal", async () 
     );
   assert.equal(detail.Route.loader({ params: { service: "resume-review" } }).slug, "resume-review");
 });
-test("real TanStack SSR returns HTTP 200/404 and noindex headers with static enquiry precedence", async () => {
+test("real TanStack SSR rejects all deactivated service children with HTTP 404 and noindex", async () => {
   const parentOptions = (await load("routes/career-services.tsx", routeDefinitions)).Route;
   const indexOptions = (await load("routes/career-services.index.tsx", routeDefinitions)).Route;
   const detailOptions = (await load("routes/career-services.$service.tsx", routeDefinitions)).Route;
@@ -388,6 +392,7 @@ test("real TanStack SSR returns HTTP 200/404 and noindex headers with static enq
       path: "/career-services",
       component: () => React.createElement(Outlet),
       headers: () => plain(parentOptions.headers()),
+      beforeLoad: parentOptions.beforeLoad,
       head: () => plain(parentOptions.head()),
       notFoundComponent: () => React.createElement("h1", null, "Service not found"),
     });
@@ -419,18 +424,11 @@ test("real TanStack SSR returns HTTP 200/404 and noindex headers with static enq
         }),
       request: new Request(`http://127.0.0.1:8080/career-services/${slug}`),
     })(defaultRenderHandler);
-    assert.equal(response.status, ["unknown", "__proto__"].includes(slug) ? 404 : 200);
+    assert.equal(response.status, 404);
     assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
     const html = await response.text();
     assert.match(html, /name="robots" content="noindex, nofollow"/);
-    assert.match(
-      html,
-      ["unknown", "__proto__"].includes(slug)
-        ? /Service not found/
-        : slug === "enquire"
-          ? /Enquiry preview/
-          : /Service proposal/,
-    );
+    assert.match(html, /Service not found/);
   }
 });
 
@@ -565,7 +563,7 @@ test("service trust copy preserves free applications and strong recruitment-scam
   assert.match(copy, /Never pay for a job offer/);
   assert.match(copy, /No interview, ATS score or employment outcome is guaranteed/);
 });
-test("feature code has no personal forms, uploads, network calls, persistence, telemetry or raw HTML", () => {
+test("public services forbid network, persistence and telemetry; only isolated checkout restores existing Auth", () => {
   const forbidden = new Set([
     "fetch",
     "XMLHttpRequest",
@@ -608,15 +606,23 @@ test("feature code has no personal forms, uploads, network calls, persistence, t
       file.endsWith("tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
     function visit(node) {
-      if (ts.isIdentifier(node))
-        assert.ok(!forbidden.has(node.text), `${file}: forbidden runtime identifier ${node.text}`);
+      if (ts.isIdentifier(node)) {
+        const isolatedAuthAdapter =
+          file === "components/services/useServiceOrders.ts" && node.text === "supabase";
+        assert.ok(
+          !forbidden.has(node.text) || isolatedAuthAdapter,
+          `${file}: forbidden runtime identifier ${node.text}`,
+        );
+      }
       ts.forEachChild(node, visit);
     }
     visit(ast);
     assert.doesNotMatch(
       code,
-      /<form|<input[^>]*type="(?:file|text|email|password)"|<textarea|<iframe|onSubmit|api\.openai|checkout\.stripe|razorpay\.com/,
+      /<input[^>]*type="(?:file|password)"|<iframe|api\.openai|checkout\.stripe|razorpay\.com/,
     );
+    if (file !== "components/services/ServiceCheckout.tsx")
+      assert.doesNotMatch(code, /<form|<input[^>]*type="(?:text|email)"|<textarea|onSubmit/);
   }
 });
 test("homepage service activation is development-gated and sitemap stays excluded", () => {
@@ -705,6 +711,47 @@ test("all required refund, correction, timing and rescheduling protections are r
     /non-refundable deposit|cancellation fee|GSTIN|tax included|tax exclusive/i,
   );
 });
+
+test("approved revision policy uses the initial delivery window and preserves remaining included rounds", async () => {
+  const policies = await load("lib/services/policies.ts");
+  assert.equal(policies.policyRules.revisionRequestCalendarDays, 7);
+  assert.equal(policies.policyRules.revisionWindowStart, "initial_delivery");
+  assert.equal(policies.policyRules.redeliveryRestartsRevisionWindow, false);
+  const revisionCopy = policies.servicePolicies
+    .find((p) => p.id === "revisions")
+    .paragraphs.join(" ");
+  assert.match(revisionCopy, /seven calendar days of initial delivery/);
+  assert.match(revisionCopy, /Re-delivery does not restart/);
+  assert.match(
+    revisionCopy,
+    /remaining included revisions or clarifications within the original window/,
+  );
+  for (const slug of ["resume-creation", "linkedin-optimization", "portfolio-development"]) {
+    const copy = catalogue
+      .getService(slug)
+      .faqs.map((f) => f.answer)
+      .join(" ");
+    assert.match(copy, /seven calendar days of initial delivery/);
+    assert.match(copy, /remaining included revisions may be requested within the original window/);
+  }
+});
+
+test("retained service detail preserves the initial-delivery policy and included allowances", () => {
+  for (const file of ["components/services/ServiceDetail.tsx"]) {
+    const copy = source(file).replace(/\s+/g, " ");
+    assert.match(copy, /seven calendar days of initial delivery/);
+    assert.match(copy, /Re-delivery does not restart this window/);
+    assert.match(copy, /remaining included revisions/);
+  }
+  assert.deepEqual(plain(catalogue.serviceOfferings().map((o) => o.variant.revisions)), [
+    { rounds: 2, kind: "revision" },
+    { rounds: 2, kind: "revision" },
+    { rounds: 1, kind: "clarification" },
+    { rounds: 2, kind: "revision" },
+    { rounds: 2, kind: "revision" },
+    null,
+  ]);
+});
 test("retention is a proposed manual policy without invented automation or backup guarantees", async () => {
   const p = await load("lib/services/policies.ts"),
     copy = p.servicePolicies.flatMap((s) => s.paragraphs).join(" ");
@@ -735,7 +782,7 @@ test("production and development-mode builds redact all approved price data", as
     }
   }
 });
-test("development homepage section exposes six offerings and production renders none", async () => {
+test("deactivated homepage service section renders nothing in every mode", async () => {
   for (const env of [development, production, { DEV: false, PROD: true, MODE: "development" }]) {
     const m = await load(
       "components/services/ProfessionalServicesSection.tsx",
@@ -746,13 +793,7 @@ test("development homepage section exposes six offerings and production renders 
       { env },
     );
     const tree = m.ProfessionalServicesSection();
-    if (env.DEV === true && env.PROD === false) {
-      const cards = nodes(tree).filter((n) => n.type === "service-card");
-      assert.equal(cards.length, 6);
-      assert.equal(new Set(cards.map((c) => c.props.variant.title)).size, 6);
-      assert.match(text(tree), /separate from free job applications/);
-      assert.ok(nodes(tree).some((n) => n.type === "link" && text(n).includes("Explore Services")));
-    } else assert.equal(tree, null);
+    assert.equal(tree, null);
   }
 });
 async function globalPreview(file, env) {
@@ -772,6 +813,7 @@ async function globalPreview(file, env) {
             "LogIn",
             "LogOut",
             "LayoutDashboard",
+            "UserRound",
             "Instagram",
             "MessageCircle",
             "Twitter",
@@ -802,27 +844,23 @@ async function globalPreview(file, env) {
     { env },
   );
 }
-test("desktop and mobile service navigation exists only in genuine development", async () => {
+test("desktop and mobile service navigation stays absent while deactivated", async () => {
   for (const env of [development, production, { DEV: false, PROD: true, MODE: "development" }]) {
     const m = await globalPreview("components/Header.tsx", env),
       tree = m.Header(),
       links = nodes(tree).filter((n) => n.type === "link" && n.props.to === "/career-services");
-    assert.equal(links.length, env.DEV === true ? 2 : 0);
-    for (const link of links) {
-      assert.equal(link.props.activeOptions.exact, false);
-      assert.equal(link.props.activeOptions.includeHash, false);
-    }
+    assert.equal(links.length, 0);
     for (const href of ["/tools/ats-resume-checker", "/tools/cover-letter-generator"])
       assert.ok(nodes(tree).some((n) => n.type === "a" && n.props.href === href));
   }
 });
-test("footer service navigation is development-only and existing free tools stay native anchors", async () => {
+test("footer hides deactivated services and existing free tools stay native anchors", async () => {
   for (const env of [development, production]) {
     const m = await globalPreview("components/Footer.tsx", env),
       tree = m.Footer();
     assert.equal(
       nodes(tree).filter((n) => n.type === "link" && n.props.to === "/career-services").length,
-      env.DEV ? 1 : 0,
+      0,
     );
     for (const href of ["/tools/ats-resume-checker", "/tools/cover-letter-generator"])
       assert.ok(nodes(tree).some((n) => n.type === "a" && n.props.href === href));
@@ -893,26 +931,22 @@ test("production SSR payload and HTML contain no catalogue amounts", async () =>
   assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
   assert.doesNotMatch(await response.text(), /49900|99900|29900|199900|39900|₹/);
 });
-test("privacy, terms and recruitment warnings reflect approved policies without charging for job access", () => {
+test("privacy and terms disclose deactivation while recruitment warnings remain intact", () => {
   const privacy = source("routes/privacy.tsx").replace(/\s+/g, " "),
     terms = source("routes/terms.tsx").replace(/\s+/g, " "),
     warning = source("components/ScamWarning.tsx").replace(/\s+/g, " ");
   for (const phrase of [
-    "30 days after completion",
-    "No automated deletion or retention enforcement",
-    "without authorization",
-    "unrelated marketing without appropriate consent",
-    "external email providers",
+    "Professional Career Services are temporarily deactivated",
+    "Deactivation does not delete",
+    "existing access controls",
+    "Existing account and free career-tool privacy protections remain unchanged",
   ])
     assert.ok(privacy.includes(phrase), phrase);
   for (const phrase of [
-    "accepted before payment",
-    "seven calendar days",
-    "fair assessment of completed work",
-    "full refund",
-    "5–7 working days",
-    "24 hours",
-    "statutory consumer rights",
+    "Professional Career Services are temporarily deactivated",
+    "does not accept new service enquiries",
+    "existing free career tools remain free",
+    "requires separately approved scope",
   ])
     assert.ok(terms.includes(phrase), phrase);
   assert.match(warning, /No genuine employer asks you to pay money to get a job/);

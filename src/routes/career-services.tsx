@@ -1,7 +1,11 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, notFound } from "@tanstack/react-router";
 import { servicePreviewHeaders } from "@/lib/services/seo";
+import { careerServicesAvailable } from "@/lib/services/release";
 
 export const Route = createFileRoute("/career-services")({
+  beforeLoad: () => {
+    if (!careerServicesAvailable()) throw notFound();
+  },
   headers: servicePreviewHeaders,
   head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
   component: ServicesLayout,
@@ -71,6 +75,21 @@ function ServicesError() {
   );
 }
 function ServicesNotFound() {
+  if (!careerServicesAvailable())
+    return (
+      <section className="rounded-xl border border-border p-8">
+        <h1 className="text-2xl font-semibold">Career Services are temporarily unavailable</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Our job listings and free career tools remain available.
+        </p>
+        <Link
+          to="/"
+          className="mt-5 inline-flex min-h-11 items-center font-semibold text-primary underline"
+        >
+          Return to Career Alerts
+        </Link>
+      </section>
+    );
   return (
     <section className="rounded-xl border border-border p-8">
       <h1 className="text-2xl font-semibold">Service not found</h1>

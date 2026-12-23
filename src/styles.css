@@ -4,12 +4,18 @@
 
 /* Inert development preview only; no ad iframe or interaction target. */
 .advertisement-preview {
-  min-height: 180px;
+  min-height: 104px;
   overflow-wrap: anywhere;
+}
+.advertisement-preview[data-ad-format="in-feed"] {
+  min-height: 104px;
+}
+.advertisement-preview[data-ad-format="in-article"] {
+  min-height: 120px;
 }
 @media (min-width: 640px) {
   .advertisement-preview {
-    min-height: 250px;
+    min-height: 128px;
   }
 }
 

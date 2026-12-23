@@ -14,7 +14,6 @@ import {
   Bookmark,
   BriefcaseBusiness,
   LayoutDashboard,
-  Leaf,
   Moon,
   Sun,
   UserRound,
@@ -90,6 +89,7 @@ export function DashboardWorkspace() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const returnTo = safeDashboardReturn(pathname) ?? "/dashboard";
   const [dark, setDark] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const authStop = useRef<(() => void) | null>(null);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -102,6 +102,7 @@ export function DashboardWorkspace() {
         void store.switchUser(id);
       },
       store.authenticationFailed,
+      store.authenticationStarted,
     );
     authStop.current = stop;
     const clearForNavigation = () => {
@@ -121,11 +122,22 @@ export function DashboardWorkspace() {
       store.dispose();
     };
   }, [store, allowed]);
+  useEffect(() => {
+    // A provisional cleared identity during restoration is locked, not anonymous.
+    if (allowed && !loggingOut && state.phase === "signed-out" && !state.userId)
+      window.location.replace(`/auth?returnTo=${encodeURIComponent(returnTo)}`);
+  }, [allowed, loggingOut, state.phase, state.userId, returnTo]);
   async function logout() {
-    await logoutDashboard(store, supabase.auth, () => {
-      authStop.current?.();
-      authStop.current = null;
-    });
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logoutDashboard(store, supabase.auth, () => {
+        authStop.current?.();
+        authStop.current = null;
+      });
+    } finally {
+      setLoggingOut(false);
+    }
   }
   return (
     <Context.Provider value={store}>
@@ -134,16 +146,35 @@ export function DashboardWorkspace() {
           DEVELOPMENT · career-alerts-dev · private dashboard
         </div>
         <header className="border-b border-border bg-background">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-            <a href="/" className="flex items-center gap-2 font-bold tracking-tight">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-                <Leaf className="h-5 w-5" />
-              </span>
-              Career Alerts
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-8">
+            <a
+              href="/"
+              aria-label="Career Alerts home"
+              className="block w-[130px] min-w-[120px] shrink rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-[160px] sm:shrink-0"
+            >
+              <img
+                src="/brand/career-alerts-light.png"
+                alt=""
+                width={720}
+                height={129}
+                className="block h-auto w-full dark:hidden"
+              />
+              <img
+                src="/brand/career-alerts-dark.png"
+                alt=""
+                width={720}
+                height={129}
+                className="hidden h-auto w-full dark:block"
+              />
             </a>
             <div className="flex items-center gap-2">
               {state.userId && (
-                <Button size="sm" variant="ghost" onClick={() => void logout()}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={loggingOut}
+                  onClick={() => void logout()}
+                >
                   Sign out
                 </Button>
               )}

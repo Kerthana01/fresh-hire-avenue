@@ -18,7 +18,7 @@ export function absoluteLogoUrl(logo?: string | null): string {
   if (v.startsWith(SITE_URL)) return v;
   return SITE_LOGO;
 }
-export const CONTACT_EMAIL = "hello@careeralerts.co.in";
+export const CONTACT_EMAIL = "kerthana.careers@gmail.com";
 
 export const SOCIAL_PROFILES = [
   "https://www.linkedin.com/company/career-alerts",

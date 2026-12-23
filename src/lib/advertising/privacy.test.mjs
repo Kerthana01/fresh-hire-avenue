@@ -218,8 +218,8 @@ test("placeholder is neutral, non-interactive, responsive and clearly local", as
   assert.doesNotMatch(html, /<(?:script|iframe|ins|button|a)\b/);
   assert.match(html, /min-w-0/);
   const css = source("styles.css");
-  assert.match(css, /\.advertisement-preview\s*\{\s*min-height: 180px/);
-  assert.match(css, /@media \(min-width: 640px\)[\s\S]*min-height: 250px/);
+  assert.match(css, /\.advertisement-preview\s*\{\s*min-height: 104px/);
+  assert.match(css, /@media \(min-width: 640px\)[\s\S]*min-height: 128px/);
 });
 
 test("actual preview component renders nothing in SSR before browser/session restoration", async () => {
@@ -286,12 +286,15 @@ test("auth/admin entry anchors are native in both menus and programmatic redirec
     /pathname \+ \(window\.location\.search \?\? ""\) \+ \(window\.location\.hash \?\? ""\)/,
   );
 });
-test("one initial slot per approved preview route; no apply-adjacency hooks remain", () => {
-  for (const file of ["index", "jobs.index", "jobs.$slug"]) {
-    const code = source("routes/" + file + ".tsx");
-    assert.equal((code.match(/<AdSlot\b/g) ?? []).length, 1, file);
-    assert.doesNotMatch(code, /before-first-apply|after-overview|before-related/);
-  }
+test("planned slots are capped and separated from application controls", () => {
+  assert.equal((source("routes/index.tsx").match(/<AdSlot\b/g) ?? []).length, 3);
+  for (const file of ["jobs.index", "company.$slug"])
+    assert.match(source("routes/" + file + ".tsx"), /AdvertisingJobGrid/);
+  const detail = source("routes/jobs.$slug.tsx");
+  assert.match(detail, /articleAdBreaks/);
+  assert.match(detail, /afterSection=/);
+  assert.doesNotMatch(detail, /before-first-apply|after-overview|before-related/);
+  assert.match(detail, /data-google-vignette="false"/);
   const slot = source("components/advertising/AdSlot.tsx");
   assert.match(slot, /if\s*\(\s*!mounted/);
   assert.match(slot, /loading \? "unknown" : user \? "authenticated" : "anonymous"/);

@@ -34,6 +34,9 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { toast } from "sonner";
 import { ProfessionalServicesSection } from "@/components/services/ProfessionalServicesSection";
 import { localServiceNavigationAllowed } from "@/lib/services/release";
+import { HomepageBlogSection } from "@/components/blog/HomepageBlogSection";
+import { blogNavigationPreviewAllowed } from "@/lib/blog/release";
+import { developmentDashboardNavigationAllowed } from "@/lib/dashboard/model";
 import { websiteSchema, safeJsonLd } from "@/lib/seo-schema";
 import {
   categoryCountsQuery,
@@ -44,12 +47,18 @@ import {
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
-    await Promise.all([
+    const [, , , , blogArticles] = await Promise.all([
       context.queryClient.ensureQueryData(latestJobsQuery),
       context.queryClient.ensureQueryData(trendingJobsQuery),
       context.queryClient.ensureQueryData(categoryCountsQuery),
       context.queryClient.ensureQueryData(featuredCompaniesQuery),
+      blogNavigationPreviewAllowed(import.meta.env)
+        ? import("@/lib/blog/queries")
+            .then(({ getBlogHomepageFn }) => getBlogHomepageFn())
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
+    return { blogArticles };
   },
   errorComponent: () => (
     <div className="container mx-auto px-4 py-20 text-center" role="alert">
@@ -108,10 +117,20 @@ const CATEGORY_ICONS: Record<string, typeof Briefcase> = {
 };
 
 function Index() {
+  const { blogArticles } = Route.useLoaderData();
   const latestJobs = useSuspenseQuery(latestJobsQuery);
   const trendingJobs = useSuspenseQuery(trendingJobsQuery);
   const categories = useSuspenseQuery(categoryCountsQuery);
   const companies = useSuspenseQuery(featuredCompaniesQuery);
+  const advertisingContent = {
+    status: "ready" as const,
+    substantive: true,
+    // Existing career tools and guides remain substantive even when the job feed is small.
+    previewPlacementCount: 2 + ((companies.data?.length ?? 0) > 0 ? 1 : 0),
+    itemCount: new Set(
+      [...(latestJobs.data ?? []), ...(trendingJobs.data ?? [])].map((job) => job.slug),
+    ).size,
+  };
 
   return (
     <div>
@@ -121,10 +140,23 @@ function Index() {
       <LatestJobsSection jobs={latestJobs.data ?? []} />
       <TrendingJobsSection jobs={trendingJobs.data ?? []} />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <AdSlot placement="home-content" content={{ status: "ready", substantive: true }} />
+        <AdSlot placement="home-content" position={1} content={advertisingContent} />
       </div>
       <FeaturedCompaniesSection companies={companies.data ?? []} />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {(companies.data?.length ?? 0) > 0 && (
+          <AdSlot placement="home-content" position={2} content={advertisingContent} />
+        )}
+      </div>
       <CareerResourcesSection />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <AdSlot
+          placement="home-content"
+          position={(companies.data?.length ?? 0) > 0 ? 3 : 2}
+          content={advertisingContent}
+        />
+      </div>
+      <HomepageBlogSection articles={blogArticles} />
       <ProfessionalServicesSection />
       <NewsletterSection />
       <WhatsAppChannelSection />
@@ -158,6 +190,7 @@ function SectionHeading({
 }
 
 function HeroSection() {
+  const dashboardPreview = developmentDashboardNavigationAllowed(import.meta.env);
   const [q, setQ] = useState("");
   return (
     <section className="border-b border-border">
@@ -245,7 +278,8 @@ function HeroSection() {
                 number: "03",
                 title: "Keep moving forward",
                 text: "A personal workspace for your career.",
-                soon: true,
+                soon: !dashboardPreview,
+                dashboard: dashboardPreview,
               },
             ].map((step) => (
               <li key={step.number} className="flex gap-4">
@@ -260,8 +294,25 @@ function HeroSection() {
                         Coming soon
                       </span>
                     )}
+                    {step.dashboard && (
+                      <span className="rounded border border-primary/20 bg-background px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                        Available Now
+                      </span>
+                    )}
                   </p>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">{step.text}</p>
+                  {step.dashboard && (
+                    <div className="mt-3">
+                      <Button asChild size="sm">
+                        <a href="/dashboard">
+                          My Dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      </Button>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Development preview · Sign-in required
+                      </p>
+                    </div>
+                  )}
                 </div>
               </li>
             ))}
@@ -339,7 +390,10 @@ function CareerToolsSection() {
               Icon: Calculator,
               title: "In-hand salary calculator",
               text: "Understand your estimated take-home pay with an India-focused salary breakdown.",
-              available: false,
+              available:
+                import.meta.env?.DEV === true &&
+                import.meta.env?.PROD === false &&
+                import.meta.env?.MODE === "development",
             },
             {
               Icon: PenLine,
@@ -357,41 +411,47 @@ function CareerToolsSection() {
             <article
               key={title}
               id={title === "Interview Preparation" ? "interview-preparation" : undefined}
-              className={`rounded-xl border p-5 sm:p-6 ${title === "Interview Preparation" ? "border-primary/25 bg-secondary/40" : "border-border bg-card"}`}
+              className={`flex h-full flex-col rounded-xl border p-5 sm:p-6 ${title === "Interview Preparation" ? "border-primary/25 bg-secondary/40" : "border-border bg-card"}`}
             >
               <div className="mb-5 flex items-center justify-between gap-2">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <Badge
-                  variant="outline"
-                  className={
-                    available
-                      ? "border-primary/30 bg-secondary text-secondary-foreground"
-                      : "font-normal text-muted-foreground"
-                  }
-                >
-                  {available ? "Available Now" : "Coming soon"}
-                </Badge>
+                {!available && (
+                  <Badge variant="outline" className="font-normal text-muted-foreground">
+                    Coming soon
+                  </Badge>
+                )}
               </div>
               <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
+              {available && title === "In-hand salary calculator" && (
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                  Development preview · Verification pending before public release.
+                </p>
+              )}
               {available && (
-                <Button asChild className="mt-5">
-                  {title === "Interview Preparation" ? (
-                    <Link to="/interview-preparation">
-                      Start Preparing <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  ) : title === "Free Cover Letter Builder" ? (
-                    <a href="/tools/cover-letter-generator">
-                      Create Cover Letter <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <a href="/tools/ats-resume-checker">
-                      Check Your Resume <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  )}
-                </Button>
+                <div className="mt-auto">
+                  <Button asChild className="mt-5">
+                    {title === "Interview Preparation" ? (
+                      <Link to="/interview-preparation">
+                        Start Preparing <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    ) : title === "Free Cover Letter Builder" ? (
+                      <a href="/tools/cover-letter-generator">
+                        Create Cover Letter <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    ) : title === "In-hand salary calculator" ? (
+                      <a href="/tools/in-hand-salary-calculator">
+                        Calculate Your Salary <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <a href="/tools/ats-resume-checker">
+                        Check Your Resume <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    )}
+                  </Button>
+                </div>
               )}
             </article>
           ))}
@@ -517,9 +577,9 @@ function CareerResourcesSection() {
       <SectionHeading
         eyebrow="Beyond the application"
         title="Build your career with confidence"
-        description="Explore practical interview guides, our editorial approach and the career support we are planning."
+        description="Explore practical interview guides and learn how we curate useful career information."
       />
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <article className="rounded-xl border border-border p-6">
           <BookOpen className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />
           <Badge
@@ -541,25 +601,29 @@ function CareerResourcesSection() {
             Explore the guides <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </article>
-        <article id="resume-services" className="rounded-xl border border-border p-6">
-          <FileText className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />
-          <Badge variant="outline" className="mb-3 font-normal text-muted-foreground">
-            {localServiceNavigationAllowed(import.meta.env) ? "Development preview" : "Coming soon"}
-          </Badge>
-          <h3 className="text-lg font-semibold tracking-tight">Professional Career Services</h3>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Optional human-delivered resume, profile, portfolio and career support. Commercial
-            services and orders are not activated.
-          </p>
-          {localServiceNavigationAllowed(import.meta.env) && (
-            <Link
-              to="/career-services"
-              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"
-            >
-              Explore Services <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          )}
-        </article>
+        {localServiceNavigationAllowed(import.meta.env) && (
+          <article id="resume-services" className="rounded-xl border border-border p-6">
+            <FileText className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />
+            <Badge variant="outline" className="mb-3 font-normal text-muted-foreground">
+              {localServiceNavigationAllowed(import.meta.env)
+                ? "Development preview"
+                : "Coming soon"}
+            </Badge>
+            <h3 className="text-lg font-semibold tracking-tight">Professional Career Services</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Optional human-delivered resume, profile, portfolio and career support. Commercial
+              services and orders are not activated.
+            </p>
+            {localServiceNavigationAllowed(import.meta.env) && (
+              <Link
+                to="/career-services"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"
+              >
+                Explore Services <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+          </article>
+        )}
         <article className="rounded-xl border border-primary/15 bg-secondary p-6">
           <ShieldCheck className="mb-5 h-6 w-6 text-primary" aria-hidden="true" />
           <p className="mb-3 text-xs font-medium text-secondary-foreground">Our commitment</p>

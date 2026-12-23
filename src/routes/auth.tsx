@@ -9,11 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
-import { safeDashboardReturn, type DashboardPath } from "@/lib/dashboard/model";
+import { safeAuthReturn, type AuthReturn } from "@/lib/services/orders/auth-return";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { returnTo?: DashboardPath } => {
-    const returnTo = safeDashboardReturn(search.returnTo);
+  validateSearch: (search: Record<string, unknown>): { returnTo?: AuthReturn } => {
+    const returnTo = safeAuthReturn(search.returnTo);
     return returnTo ? { returnTo } : {};
   },
   head: () => ({

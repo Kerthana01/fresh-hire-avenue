@@ -1,4 +1,5 @@
 import { advertisingDocuments } from "../advertising/test-support.mjs";
+import { checkoutTestModules } from "../services/checkout-test-support.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
@@ -37,6 +38,7 @@ async function load(
     source,
   } = {},
 ) {
+  defs = { ...checkoutTestModules, ...defs };
   const context = createContext(globals);
   async function synthetic(values) {
     const m = new SyntheticModule(
@@ -265,7 +267,12 @@ test("all three private tool shells have native homepage exits without SPA inter
   for (const flags of [{}, { salary: true }, { coverLetter: true }]) {
     const links = visit(f.m.CheckerShell(flags)).filter((node) => node.type === "a");
     const homeLinks = links.filter((node) => node.props.href === "/");
-    assert.equal(homeLinks.length, 2);
+    // Header/mobile/footer branding and public Home links all remain full-document exits.
+    assert.equal(homeLinks.length, 7);
+    assert.equal(
+      homeLinks.filter((node) => node.props["aria-label"] === "Career Alerts home").length,
+      3,
+    );
     assert.ok(homeLinks.some((node) => node.props.children === "Back to Career Alerts"));
     for (const node of homeLinks) {
       assert.equal(node.props.onClick, undefined);
@@ -369,7 +376,7 @@ test("homepage activates the builder with an accurate label and CTA while preser
   const builder = cards.find((card) => JSON.stringify(card).includes("Free Cover Letter Builder"));
   assert.ok(builder);
   const text = JSON.stringify(builder);
-  assert.match(text, /Available Now/);
+  assert.doesNotMatch(text, /Available Now/);
   assert.match(text, /Create Cover Letter/);
   assert.match(text, /Edit, copy, print or download your letter for free/);
   assert.doesNotMatch(text, /Coming soon|AI-powered|AI cover letter/);

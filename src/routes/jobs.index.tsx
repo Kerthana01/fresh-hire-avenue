@@ -1,11 +1,10 @@
-import { AdSlot } from "@/components/advertising/AdSlot";
+import { AdvertisingJobGrid } from "@/components/advertising/AdvertisingJobGrid";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Search, X, Briefcase, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { JobCard } from "@/components/JobCard";
 import { JobFilters } from "@/components/JobFilters";
 import { collectionPageSchema, safeJsonLd } from "@/lib/seo-schema";
 import { categoriesQuery, jobsListQuery, PAGE_SIZE } from "@/lib/job-queries";
@@ -289,20 +288,8 @@ function JobsPage() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {items.map((job) => (
-                <JobCard key={job.slug} job={job} />
-              ))}
-            </div>
+            <AdvertisingJobGrid jobs={items} placement="job-results" />
           )}
-
-          <AdSlot
-            placement="job-results"
-            content={{
-              status: items.length > 0 ? "ready" : "empty",
-              substantive: items.length > 0,
-            }}
-          />
 
           {totalPages > 1 && items.length > 0 && (
             <nav

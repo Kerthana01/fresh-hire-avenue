@@ -25,6 +25,7 @@ async function load(file, definitions) {
   const context = createContext({ console, URL });
   definitions = {
     "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
+    "@/components/advertising/AdvertisingJobGrid": { AdvertisingJobGrid: "advertising-job-grid" },
     ...definitions,
   };
   const source = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
@@ -540,16 +541,29 @@ test("empty listing differentiates an invalid category from a normal zero-result
   assert.match(JSON.stringify(f.render()), /No matching opportunities right now/);
 });
 
+test("listing reads include the existing qualification field without changing publication restrictions", async () => {
+  const f = await queries();
+  await f.module.latestJobsQuery.queryFn();
+  await f.module.jobsListQuery(search.normalizeJobSearch({})).queryFn();
+  for (const request of f.requests.filter((url) => url.pathname.endsWith("/jobs"))) {
+    assert.ok(request.searchParams.get("select").split(",").includes("qualification"));
+    assert.equal(request.searchParams.get("is_published"), "eq.true");
+  }
+});
+
 test("job cards keep existing URLs, readable titles and a noninteractive View Job label", async () => {
   const module = await load("../components/JobCard.tsx", {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@tanstack/react-router": { Link: "link" },
     "lucide-react": Object.fromEntries(
-      ["ArrowUpRight", "Briefcase", "Calendar", "IndianRupee", "MapPin"].map((key) => [key, key]),
+      ["ArrowUpRight", "Briefcase", "Calendar", "GraduationCap", "IndianRupee", "MapPin"].map(
+        (key) => [key, key],
+      ),
     ),
     "@/components/ui/badge": { Badge: "badge" },
     "date-fns": { formatDistanceToNow: () => "1 day ago" },
     "@/components/CompanyLogo": { CompanyLogo: "logo" },
+    "@/components/job-thumbnails/CompanyThumbnail": { CompanyThumbnail: "company-thumbnail" },
   });
   const tree = module.JobCard({ job: { ...row, is_featured: true } });
   assert.equal(tree.props.to, "/jobs/$slug");

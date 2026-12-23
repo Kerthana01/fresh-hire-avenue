@@ -44,13 +44,13 @@ export class DashboardSession {
   private current(userId: string, generation: number) {
     return this.state.userId === userId && this.state.generation === generation;
   }
-  private reset(userId: string | null) {
+  private reset(userId: string | null, restoring = false) {
     this.pending.forEach((controller) => controller.abort());
     this.pending.clear();
     void this.cache.cancelQueries({ queryKey: ["dashboard"] });
     this.cache.removeQueries({ queryKey: ["dashboard"] });
     this.publish({
-      phase: userId ? "loading" : "signed-out",
+      phase: restoring ? "locked" : userId ? "loading" : "signed-out",
       userId,
       generation: this.state.generation + 1,
       data: null,
@@ -63,6 +63,7 @@ export class DashboardSession {
     if (userId) await this.reload();
   }
   signOut = () => this.reset(null);
+  authenticationStarted = () => this.reset(null, true);
   authenticationFailed = () => {
     this.reset(null);
     this.publish({
@@ -197,12 +198,13 @@ export function observeDashboardAuth(
   auth: DashboardAuthSource,
   change: (userId: string | null) => void,
   failed: () => void = () => {},
+  restoring: () => void = () => change(null),
 ) {
   let generation = 0,
     active = true;
   const verify = async (expected?: string) => {
     const ticket = ++generation;
-    change(null);
+    restoring();
     try {
       let expectedId = expected;
       if (auth.getSession) {
@@ -242,8 +244,11 @@ export function observeDashboardAuth(
   };
   const { data } = auth.onAuthStateChange((_event, session) => {
     ++generation;
-    change(null);
-    if (!session || (session.expires_at && session.expires_at * 1000 <= Date.now())) return;
+    restoring();
+    if (!session || (session.expires_at && session.expires_at * 1000 <= Date.now())) {
+      change(null);
+      return;
+    }
     const ticket = generation;
     queueMicrotask(() => {
       if (active && ticket === generation) void verify(session.user.id);

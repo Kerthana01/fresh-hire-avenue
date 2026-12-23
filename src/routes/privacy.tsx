@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { localServiceNavigationAllowed } from "@/lib/services/release";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -34,6 +33,28 @@ export const Route = createFileRoute("/privacy")({
           described below. You may unsubscribe from the newsletter at any time.
         </p>
         <p>For questions, contact us via the contact page.</p>
+        <h2>Contact enquiries</h2>
+        <p>
+          The contact page displays our approved public Gmail address. Email links open your own
+          email application. Drafts remain in browser memory unless you explicitly copy or submit
+          them; clearing a draft does not erase your clipboard, browser autofill or a message
+          already sent.
+        </p>
+        <p>
+          Where direct sending is enabled, pressing Send Message transmits your enquiry type, name,
+          reply email, optional subject and message through our server to Formspree. Formspree
+          processes and stores the enquiry and requests an email notification to the Career Alerts
+          inbox, subject to its spam checks and service limits. Provider acceptance does not prove
+          Gmail inbox delivery or that a person has read your message. No automatic newsletter
+          subscription or document upload is included.
+        </p>
+        <p>
+          Contact messages are not intentionally logged, added to analytics or stored in persistent
+          application browser storage. Formspree and the receiving email service maintain their own
+          copies; clearing the website form does not delete those copies. Contact us to request
+          review or deletion, subject to applicable retention requirements. Direct contact delivery
+          remains disabled in production pending separate release approval.
+        </p>
         <h2>Advertising, analytics and local previews</h2>
         <p>
           Live advertising, website analytics and optional third-party error reporting are disabled
@@ -116,38 +137,24 @@ export const Route = createFileRoute("/privacy")({
           activity is separate from practice progress. Existing protections for the isolated ATS
           Resume Checker and Free Cover Letter Builder remain unchanged.
         </p>
-        <h2>Optional Professional Career Services</h2>
+        <h2>Professional Career Services are temporarily unavailable</h2>
         <p>
-          Website-based document uploads, payments and bookings remain disabled. The local email
-          enquiry preview has no personal enquiry form; it opens your email application with only
-          the chosen service name. If you send an email, external email providers handle its
-          delivery and the information you include.
+          Professional Career Services are temporarily deactivated. Service enquiries, checkout, My
+          Orders, new service requests, payments and document uploads are unavailable through this
+          feature. The disabled service interface does not collect new customer requirements or
+          documents.
         </p>
         <p>
-          Only information necessary to deliver an agreed service should be collected through an
-          approved secure process. Never provide passwords, OTPs, banking credentials or LinkedIn
-          account credentials. Customer documents and portfolio information must not be published
-          without authorization.
+          Deactivation does not delete any existing development service records or protected audit
+          history. Those records remain subject to their existing access controls. No automatic
+          deletion, retention deadline or new use of that information is promised or introduced by
+          this change. Existing account and free career-tool privacy protections remain unchanged.
         </p>
         <p>
-          Customer information is not sold or used for unrelated marketing without appropriate
-          consent. The approved proposed working-document retention target is 30 days after
-          completion, subject to legal retention requirements and disclosed backup practices. No
-          automated deletion or retention enforcement has been implemented; backup practices and
-          secure document handling remain pre-launch requirements.
+          Do not send resumes, passwords, OTPs, banking details or LinkedIn credentials to arrange
+          an unavailable service. Any future service activation and secure document-handling process
+          require separate approval and accurate updated disclosures.
         </p>
-        <p>
-          Commercial activation remains disabled. The privacy boundaries for existing free career
-          tools remain unchanged.
-        </p>
-        {localServiceNavigationAllowed(import.meta.env) && (
-          <p>
-            <Link to="/career-services/policies" className="text-primary underline">
-              Read the development service-policy preview
-            </Link>
-            .
-          </p>
-        )}
       </div>
     </div>
   ),

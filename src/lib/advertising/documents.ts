@@ -13,12 +13,17 @@ export function normalizedPath(path: string): string | null {
 export function documentClass(path: string): string {
   const p = normalizedPath(path);
   if (!p) return "ad-free";
+  if (p === "/career-services/checkout" || p === "/career-services/orders")
+    return "service-checkout";
   for (const name of ["auth", "admin", "dashboard"]) {
     if (p === `/${name}` || p.startsWith(`/${name}/`)) return name;
   }
   if (p === "/tools/ats-resume-checker") return "checker";
   if (p === "/tools/in-hand-salary-calculator") return "salary";
   if (p === "/tools/cover-letter-generator") return "cover";
+  // New content families remain separate documents from the original public advertising shell.
+  if (/^\/company\/[a-z0-9][a-z0-9-]{0,199}$/.test(p)) return "company-content";
+  if (/^\/blog\/[a-z0-9][a-z0-9-]{0,159}$/.test(p)) return "blog-content";
   if (p === "/" || p === "/jobs" || /^\/jobs\/[a-z0-9][a-z0-9-]{0,199}$/.test(p))
     return "public-content";
   return "ad-free";

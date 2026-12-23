@@ -70,7 +70,14 @@ async function fixture({ failure } = {}) {
     ts.transpileModule(`export const run = ${loader};`, {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     }).outputText,
-    { context: createContext(options) },
+    {
+      // These cases cover production job-cache behavior. Local blog loading is
+      // exercised separately by blog/homepage.test.mjs.
+      context: createContext({ ...options, blogNavigationPreviewAllowed: () => false }),
+      initializeImportMeta(meta) {
+        meta.env = { DEV: false, PROD: true, MODE: "production" };
+      },
+    },
   );
   await module.link(() => assert.fail("Unexpected loader dependency"));
   await module.evaluate();

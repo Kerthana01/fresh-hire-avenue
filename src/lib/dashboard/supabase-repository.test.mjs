@@ -8,6 +8,7 @@ import { after, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { QueryClient } from "@tanstack/react-query";
 import ts from "typescript";
+import { loadBlog } from "../blog/test-support.mjs";
 
 const originalFetch = globalThis.fetch;
 let unexpectedNetwork = 0;
@@ -399,6 +400,142 @@ test("save, duplicate rejection and unavailable bookmark removal use exact owner
   f.tables.dashboard_published_jobs = [];
   assert.equal(await store.mutate({ kind: "unsave", jobId: JOB }), true);
   assert.equal(f.tables.saved_jobs.length, 1);
+  store.dispose();
+});
+
+async function interactionPage(f, store, page = "saved") {
+  const jsx = (type, props) => ({ type, props: props ?? {} });
+  const m = await loadBlog("components/dashboard/DashboardWorkspace.tsx", {
+    definitions: {
+      react: {
+        createContext: () => ({}),
+        useContext: () => store,
+        useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
+        useState: (init) => [typeof init === "function" ? init() : init, () => {}],
+        useEffect() {},
+        useRef: () => ({ current: null }),
+      },
+      "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" },
+      "@tanstack/react-router": {
+        Link: "a",
+        Outlet: "outlet",
+        useRouterState: () => "/dashboard/saved-jobs",
+      },
+      "@tanstack/react-query": { QueryClient },
+      "lucide-react": Object.fromEntries(
+        [
+          "ArrowUpRight",
+          "Bookmark",
+          "BriefcaseBusiness",
+          "LayoutDashboard",
+          "Moon",
+          "Sun",
+          "UserRound",
+          "Wrench",
+        ].map((n) => [n, "svg"]),
+      ),
+      "@/components/ui/button": { Button: "button" },
+      "@/components/ui/input": { Input: "input" },
+      "@/components/ui/label": { Label: "label" },
+      "@/components/ui/textarea": { Textarea: "textarea" },
+      "@/lib/dashboard/session": f,
+      "@/lib/dashboard/supabase-repository": { createLiveDashboardRepository: () => f.repo },
+      "@/integrations/supabase/client": { supabase: f.client },
+    },
+    globals: { structuredClone, window: { confirm: () => true } },
+  });
+  const tree = m.DashboardPage({ page });
+  function nodes(n) {
+    return !n || typeof n !== "object"
+      ? []
+      : Array.isArray(n)
+        ? n.flatMap(nodes)
+        : [n, ...nodes(n.props?.children)];
+  }
+  function text(n) {
+    return n == null
+      ? ""
+      : typeof n !== "object"
+        ? String(n)
+        : Array.isArray(n)
+          ? n.map(text).join("")
+          : text(n.props?.children);
+  }
+  return { nodes: nodes(tree), text: text(tree) };
+}
+
+test("actual Remove saved job UI handler performs an owner-scoped DELETE and confirmed readback", async () => {
+  const f = await fixture(),
+    store = new f.DashboardSession(f.repo, new QueryClient());
+  await store.switchUser(A);
+  f.tables.saved_jobs.push({ user_id: B, job_id: JOB, created_at: NOW });
+  const page = await interactionPage(f, store);
+  const button = page.nodes.find(
+    (n) => n.type === "button" && n.props.children === "Remove saved job",
+  );
+  assert.ok(button);
+  assert.equal(button.props.disabled, false);
+  const settled = new Promise((resolve) => {
+    const stop = store.subscribe(() => {
+      if (!store.getSnapshot().busy) {
+        stop();
+        resolve();
+      }
+    });
+  });
+  button.props.onClick();
+  await settled;
+  assert.equal(store.getSnapshot().phase, "ready");
+  assert.equal(store.getSnapshot().data.saved.length, 0);
+  assert.match(store.getSnapshot().message, /saved and verified/);
+  const deletion = f.calls.find((c) => c.method === "DELETE" && c.table === "saved_jobs");
+  assert.ok(deletion);
+  assert.equal(deletion.params.get("user_id"), "eq." + A);
+  assert.equal(deletion.params.get("job_id"), "eq." + JOB);
+  assert.ok(
+    f.calls
+      .slice(f.calls.indexOf(deletion) + 1)
+      .some((c) => c.method === "GET" && c.table === "saved_jobs"),
+  );
+  assert.deepEqual(f.tables.saved_jobs, [{ user_id: B, job_id: JOB, created_at: NOW }]);
+  assert.equal(
+    (await interactionPage(f, store)).nodes.some(
+      (n) => n.type === "button" && n.props.children === "Remove saved job",
+    ),
+    false,
+  );
+  store.dispose();
+});
+
+test("bookmark UI does not report success or an empty shortlist when deletion cannot be confirmed", async () => {
+  const f = await fixture(),
+    store = new f.DashboardSession(f.repo, new QueryClient());
+  await store.switchUser(A);
+  f.fault((c) =>
+    c.method === "DELETE"
+      ? new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } })
+      : null,
+  );
+  const page = await interactionPage(f, store);
+  const button = page.nodes.find(
+    (n) => n.type === "button" && n.props.children === "Remove saved job",
+  );
+  const settled = new Promise((resolve) => {
+    const stop = store.subscribe(() => {
+      if (!store.getSnapshot().busy) {
+        stop();
+        resolve();
+      }
+    });
+  });
+  button.props.onClick();
+  await settled;
+  assert.equal(store.getSnapshot().phase, "error");
+  assert.equal(store.getSnapshot().data, null);
+  assert.match(store.getSnapshot().message, /could not be confirmed/);
+  assert.equal(f.tables.saved_jobs.length, 1);
+  await store.reload();
+  assert.equal(store.getSnapshot().data.saved.length, 1);
   store.dispose();
 });
 for (const mode of ["zero", "mismatch", "api-error", "transport-error"])

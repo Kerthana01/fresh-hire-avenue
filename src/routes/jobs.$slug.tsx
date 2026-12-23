@@ -1,4 +1,5 @@
 import { AdSlot } from "@/components/advertising/AdSlot";
+import { articleAdBreaks, previewArticleBreaks } from "@/lib/advertising/placements";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -30,8 +31,8 @@ import {
   jobHeadline,
   absoluteLogoUrl,
 } from "@/lib/seo-schema";
-import { normalizeSections } from "@/components/SectionsBuilder";
-import { sanitizeHtml } from "@/lib/sanitize-html";
+import { JobArticleSections } from "@/components/JobArticleSections";
+import { jobArticleSections, jobHeading } from "@/lib/job-article";
 import { ScamWarning } from "@/components/ScamWarning";
 import { slugify } from "@/lib/slug";
 
@@ -163,7 +164,7 @@ function JobDetailPage() {
         supabase
           .from("jobs")
           .select(
-            "slug,company_name,company_logo,job_title,location,experience,salary,created_at,is_featured",
+            "slug,company_name,company_logo,job_title,location,experience,qualification,salary,created_at,is_featured",
           )
           .eq("is_published", true)
           .neq("id", job!.id);
@@ -199,9 +200,10 @@ function JobDetailPage() {
 
   const displayTitle = cleanTitle(job.job_title) || jobHeadline(job);
 
-  const customSections = normalizeSections(job.custom_sections).filter(
-    (s) => s.title.trim() && stripHtml(s.content).trim(),
-  );
+  const articleSections = jobArticleSections(job);
+  const adBreaks = articleAdBreaks(articleSections.map((section) => section.body));
+  const previewBreaks = previewArticleBreaks(articleSections.map((section) => section.body));
+  const applicationHeading = jobHeading(job.custom_sections, "application_process");
 
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
   const share = (target: "whatsapp" | "linkedin" | "telegram") => {
@@ -311,20 +313,12 @@ function JobDetailPage() {
             items={[
               { id: "overview", label: "Job overview" },
               { id: "about-company", label: "About the company" },
-              { id: "job-description", label: "Job description" },
-              ...(job.responsibilities
-                ? [{ id: "responsibilities", label: "Responsibilities" }]
-                : []),
-              ...(job.skills ? [{ id: "skills", label: "Required skills" }] : []),
-              ...(job.eligibility ? [{ id: "eligibility", label: "Eligibility" }] : []),
-              ...(job.salary ? [{ id: "salary", label: "Salary details" }] : []),
-              ...(job.selection_process ? [{ id: "selection", label: "Selection process" }] : []),
-              ...customSections.map((section, index) => ({
-                id: "custom-" + index,
+              ...articleSections.map((section) => ({
+                id: section.id,
                 label: section.title,
               })),
               { id: "faq", label: "Questions & answers" },
-              { id: "apply", label: "Application details" },
+              { id: "apply", label: applicationHeading },
             ]}
           />
 
@@ -360,39 +354,25 @@ function JobDetailPage() {
             )}
           </Section>
 
-          <Section id="job-description" title="Job description" body={job.job_description} />
-          <AdSlot
-            placement="job-description"
-            content={{
-              status: "ready",
-              published: job.is_published === true,
-              substantive: Boolean(job.job_description?.trim()),
+          <JobArticleSections
+            sections={articleSections}
+            afterSection={(_section, index) => {
+              const planned = previewBreaks.find((entry) => entry.afterSection === index);
+              return planned ? (
+                <AdSlot
+                  placement="job-description"
+                  position={planned.position}
+                  content={{
+                    status: "ready",
+                    published: job.is_published === true,
+                    substantive: Boolean(job.job_description?.trim()),
+                    articleBreakCount: adBreaks.length,
+                    previewPlacementCount: previewBreaks.length,
+                  }}
+                />
+              ) : null;
             }}
           />
-          {job.responsibilities && (
-            <Section
-              id="responsibilities"
-              title="Key responsibilities"
-              body={job.responsibilities}
-            />
-          )}
-          {job.skills && <Section id="skills" title="Required skills" body={job.skills} />}
-          {job.eligibility && (
-            <Section id="eligibility" title="Eligibility criteria" body={job.eligibility} />
-          )}
-          {job.salary && <Section id="salary" title="Salary details" body={job.salary} />}
-          {job.selection_process && (
-            <Section id="selection" title="Selection process" body={job.selection_process} />
-          )}
-
-          {customSections.map((section, index) => (
-            <Section key={"custom-" + index} id={"custom-" + index} title={section.title}>
-              <div
-                className="overflow-x-auto break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-semibold [&_pre]:overflow-x-auto"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(section.content) }}
-              />
-            </Section>
-          ))}
 
           <Section id="faq" title="Frequently asked questions">
             <FAQ
@@ -420,7 +400,7 @@ function JobDetailPage() {
               ]}
             />
           </Section>
-          <Section id="apply" title="Apply for this Job">
+          <Section id="apply" title={applicationHeading}>
             <p>
               Continue through the application link supplied with this listing. Check the employer’s
               requirements and any deadline on its application page.
@@ -553,7 +533,7 @@ function JobDetailPage() {
               </Link>
             </Button>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             {related.data.map((relatedJob) => (
               <JobCard key={relatedJob.slug} job={relatedJob} />
             ))}
@@ -575,7 +555,7 @@ function ApplyButton({
 }) {
   return (
     <Button asChild size="lg" className={"min-h-12 whitespace-normal text-center " + className}>
-      <a href={href} target="_blank" rel="noopener noreferrer">
+      <a href={href} data-google-vignette="false" target="_blank" rel="noopener noreferrer">
         {label}
         <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="sr-only"> (opens in a new tab)</span>
@@ -657,8 +637,4 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <dd className="mt-1 break-words text-sm font-medium leading-6">{children}</dd>
     </div>
   );
-}
-
-function stripHtml(html: string): string {
-  return html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ");
 }

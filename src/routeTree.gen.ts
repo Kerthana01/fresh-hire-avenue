@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdvertisingPreviewRouteImport } from './routes/advertising-preview'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as CareerServicesRouteImport } from './routes/career-services'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -25,10 +27,14 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CareerServicesIndexRouteImport } from './routes/career-services.index'
 import { Route as CareerServicesServiceRouteImport } from './routes/career-services.$service'
 import { Route as CareerServicesEnquireRouteImport } from './routes/career-services.enquire'
 import { Route as CareerServicesPoliciesRouteImport } from './routes/career-services.policies'
+import { Route as CareerServicesCheckoutRouteImport } from './routes/career-services_.checkout'
+import { Route as CareerServicesOrdersRouteImport } from './routes/career-services_.orders'
 import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
 import { Route as CompanySlugRouteImport } from './routes/company.$slug'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
@@ -67,9 +73,19 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdvertisingPreviewRoute = AdvertisingPreviewRouteImport.update({
+  id: '/advertising-preview',
+  path: '/advertising-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareerServicesRoute = CareerServicesRouteImport.update({
@@ -132,6 +148,16 @@ const AdminSubscribersRoute = AdminSubscribersRouteImport.update({
   path: '/subscribers',
   getParentRoute: () => AdminRoute,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BlogRoute,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BlogRoute,
+} as any)
 const CareerServicesIndexRoute = CareerServicesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -151,6 +177,16 @@ const CareerServicesPoliciesRoute = CareerServicesPoliciesRouteImport.update({
   id: '/policies',
   path: '/policies',
   getParentRoute: () => CareerServicesRoute,
+} as any)
+const CareerServicesCheckoutRoute = CareerServicesCheckoutRouteImport.update({
+  id: '/career-services_/checkout',
+  path: '/career-services/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerServicesOrdersRoute = CareerServicesOrdersRouteImport.update({
+  id: '/career-services_/orders',
+  path: '/career-services/orders',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
   id: '/categories/$slug',
@@ -275,7 +311,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
+  '/advertising-preview': typeof AdvertisingPreviewRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/career-services': typeof CareerServicesRouteWithChildren
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
@@ -287,9 +325,12 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/career-services/$service': typeof CareerServicesServiceRoute
   '/career-services/enquire': typeof CareerServicesEnquireRoute
   '/career-services/policies': typeof CareerServicesPoliciesRoute
+  '/career-services/checkout': typeof CareerServicesCheckoutRoute
+  '/career-services/orders': typeof CareerServicesOrdersRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/company/$slug': typeof CompanySlugRoute
   '/dashboard/applications': typeof DashboardApplicationsRoute
@@ -304,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/career-services/': typeof CareerServicesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/interview-preparation/': typeof InterviewPreparationIndexRoute
@@ -318,6 +360,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/advertising-preview': typeof AdvertisingPreviewRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/disclaimer': typeof DisclaimerRoute
@@ -327,9 +370,12 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/career-services/$service': typeof CareerServicesServiceRoute
   '/career-services/enquire': typeof CareerServicesEnquireRoute
   '/career-services/policies': typeof CareerServicesPoliciesRoute
+  '/career-services/checkout': typeof CareerServicesCheckoutRoute
+  '/career-services/orders': typeof CareerServicesOrdersRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/company/$slug': typeof CompanySlugRoute
   '/dashboard/applications': typeof DashboardApplicationsRoute
@@ -344,6 +390,7 @@ export interface FileRoutesByTo {
   '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin': typeof AdminIndexRoute
+  '/blog': typeof BlogIndexRoute
   '/career-services': typeof CareerServicesIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/interview-preparation': typeof InterviewPreparationIndexRoute
@@ -360,7 +407,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
+  '/advertising-preview': typeof AdvertisingPreviewRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/career-services': typeof CareerServicesRouteWithChildren
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
@@ -372,9 +421,12 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/career-services/$service': typeof CareerServicesServiceRoute
   '/career-services/enquire': typeof CareerServicesEnquireRoute
   '/career-services/policies': typeof CareerServicesPoliciesRoute
+  '/career-services_/checkout': typeof CareerServicesCheckoutRoute
+  '/career-services_/orders': typeof CareerServicesOrdersRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/company/$slug': typeof CompanySlugRoute
   '/dashboard/applications': typeof DashboardApplicationsRoute
@@ -389,6 +441,7 @@ export interface FileRoutesById {
   '/tools/cover-letter-generator': typeof ToolsCoverLetterGeneratorRoute
   '/tools/in-hand-salary-calculator': typeof ToolsInHandSalaryCalculatorRoute
   '/admin/': typeof AdminIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/career-services/': typeof CareerServicesIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/interview-preparation/': typeof InterviewPreparationIndexRoute
@@ -406,7 +459,9 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/advertising-preview'
     | '/auth'
+    | '/blog'
     | '/career-services'
     | '/contact'
     | '/dashboard'
@@ -418,9 +473,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/categories'
     | '/admin/subscribers'
+    | '/blog/$slug'
     | '/career-services/$service'
     | '/career-services/enquire'
     | '/career-services/policies'
+    | '/career-services/checkout'
+    | '/career-services/orders'
     | '/categories/$slug'
     | '/company/$slug'
     | '/dashboard/applications'
@@ -435,6 +493,7 @@ export interface FileRouteTypes {
     | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin/'
+    | '/blog/'
     | '/career-services/'
     | '/dashboard/'
     | '/interview-preparation/'
@@ -449,6 +508,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/advertising-preview'
     | '/auth'
     | '/contact'
     | '/disclaimer'
@@ -458,9 +518,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/categories'
     | '/admin/subscribers'
+    | '/blog/$slug'
     | '/career-services/$service'
     | '/career-services/enquire'
     | '/career-services/policies'
+    | '/career-services/checkout'
+    | '/career-services/orders'
     | '/categories/$slug'
     | '/company/$slug'
     | '/dashboard/applications'
@@ -475,6 +538,7 @@ export interface FileRouteTypes {
     | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin'
+    | '/blog'
     | '/career-services'
     | '/dashboard'
     | '/interview-preparation'
@@ -490,7 +554,9 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/advertising-preview'
     | '/auth'
+    | '/blog'
     | '/career-services'
     | '/contact'
     | '/dashboard'
@@ -502,9 +568,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/categories'
     | '/admin/subscribers'
+    | '/blog/$slug'
     | '/career-services/$service'
     | '/career-services/enquire'
     | '/career-services/policies'
+    | '/career-services_/checkout'
+    | '/career-services_/orders'
     | '/categories/$slug'
     | '/company/$slug'
     | '/dashboard/applications'
@@ -519,6 +588,7 @@ export interface FileRouteTypes {
     | '/tools/cover-letter-generator'
     | '/tools/in-hand-salary-calculator'
     | '/admin/'
+    | '/blog/'
     | '/career-services/'
     | '/dashboard/'
     | '/interview-preparation/'
@@ -535,7 +605,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
+  AdvertisingPreviewRoute: typeof AdvertisingPreviewRoute
   AuthRoute: typeof AuthRoute
+  BlogRoute: typeof BlogRouteWithChildren
   CareerServicesRoute: typeof CareerServicesRouteWithChildren
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
@@ -545,6 +617,8 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  CareerServicesCheckoutRoute: typeof CareerServicesCheckoutRoute
+  CareerServicesOrdersRoute: typeof CareerServicesOrdersRoute
   CategoriesSlugRoute: typeof CategoriesSlugRoute
   CompanySlugRoute: typeof CompanySlugRoute
   JobsSlugRoute: typeof JobsSlugRoute
@@ -577,11 +651,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/advertising-preview': {
+      id: '/advertising-preview'
+      path: '/advertising-preview'
+      fullPath: '/advertising-preview'
+      preLoaderRoute: typeof AdvertisingPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/career-services': {
@@ -668,6 +756,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSubscribersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof BlogRoute
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof BlogRoute
+    }
     '/career-services/': {
       id: '/career-services/'
       path: '/'
@@ -695,6 +797,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/career-services/policies'
       preLoaderRoute: typeof CareerServicesPoliciesRouteImport
       parentRoute: typeof CareerServicesRoute
+    }
+    '/career-services_/checkout': {
+      id: '/career-services_/checkout'
+      path: '/career-services/checkout'
+      fullPath: '/career-services/checkout'
+      preLoaderRoute: typeof CareerServicesCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career-services_/orders': {
+      id: '/career-services_/orders'
+      path: '/career-services/orders'
+      fullPath: '/career-services/orders'
+      preLoaderRoute: typeof CareerServicesOrdersRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/categories/$slug': {
       id: '/categories/$slug'
@@ -873,6 +989,18 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface BlogRouteChildren {
+  BlogSlugRoute: typeof BlogSlugRoute
+  BlogIndexRoute: typeof BlogIndexRoute
+}
+
+const BlogRouteChildren: BlogRouteChildren = {
+  BlogSlugRoute: BlogSlugRoute,
+  BlogIndexRoute: BlogIndexRoute,
+}
+
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
+
 interface CareerServicesRouteChildren {
   CareerServicesServiceRoute: typeof CareerServicesServiceRoute
   CareerServicesEnquireRoute: typeof CareerServicesEnquireRoute
@@ -940,7 +1068,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
+  AdvertisingPreviewRoute: AdvertisingPreviewRoute,
   AuthRoute: AuthRoute,
+  BlogRoute: BlogRouteWithChildren,
   CareerServicesRoute: CareerServicesRouteWithChildren,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
@@ -950,6 +1080,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  CareerServicesCheckoutRoute: CareerServicesCheckoutRoute,
+  CareerServicesOrdersRoute: CareerServicesOrdersRoute,
   CategoriesSlugRoute: CategoriesSlugRoute,
   CompanySlugRoute: CompanySlugRoute,
   JobsSlugRoute: JobsSlugRoute,

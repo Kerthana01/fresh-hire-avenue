@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { localServiceNavigationAllowed } from "@/lib/services/release";
+import { blogNavigationPreviewAllowed } from "@/lib/blog/release";
+import { developmentDashboardNavigationAllowed } from "@/lib/dashboard/model";
 import { useQuery } from "@tanstack/react-query";
 import { categoryCountsQuery } from "@/lib/job-queries";
-import { Briefcase, Instagram, Linkedin, MessageCircle, Twitter, Youtube } from "lucide-react";
+import { Instagram, Linkedin, MessageCircle, Twitter, Youtube } from "lucide-react";
 
 const SOCIAL_LINKS = [
   {
@@ -37,6 +39,10 @@ export function Footer() {
   // hidden from navigation until they get their first listing.
   const { data: categories } = useQuery(categoryCountsQuery);
   const activeCategories = (categories ?? []).filter((c) => c.jobCount > 0).slice(0, 5);
+  const salaryPreview =
+    import.meta.env?.DEV === true &&
+    import.meta.env?.PROD === false &&
+    import.meta.env?.MODE === "development";
 
   return (
     <footer className="border-t border-border bg-muted/50">
@@ -44,12 +50,25 @@ export function Footer() {
         <div>
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight"
+            aria-label="Career Alerts home"
+            className="block w-[150px] max-w-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-[160px]"
           >
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <Briefcase className="h-5 w-5" aria-hidden="true" />
-            </span>
-            Career Alerts
+            <img
+              src="/brand/career-alerts-light.png"
+              alt=""
+              width={720}
+              height={129}
+              loading="lazy"
+              className="block h-auto w-full dark:hidden"
+            />
+            <img
+              src="/brand/career-alerts-dark.png"
+              alt=""
+              width={720}
+              height={129}
+              loading="lazy"
+              className="hidden h-auto w-full dark:block"
+            />
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">
             Opportunities for today. Direction for what comes next. Helping students, freshers and
@@ -102,21 +121,38 @@ export function Footer() {
           <h2 className="mb-4 text-sm font-semibold">Build your career</h2>
           <ul className="space-y-3 text-sm text-muted-foreground">
             <li>
-              <a href="/tools/ats-resume-checker" className="hover:text-primary">
+              <a
+                href="/tools/ats-resume-checker"
+                data-google-vignette="false"
+                className="hover:text-primary"
+              >
                 ATS Resume Checker
               </a>
             </li>
             <li>
-              <a href="/tools/cover-letter-generator" className="hover:text-primary">
+              <a
+                href="/tools/cover-letter-generator"
+                data-google-vignette="false"
+                className="hover:text-primary"
+              >
                 Free Cover Letter Builder
               </a>
             </li>
-            {[
-              { hash: "career-tools", label: "Career tools" },
-              ...(!localServiceNavigationAllowed(import.meta.env)
-                ? [{ hash: "resume-services", label: "Resume services" }]
-                : []),
-            ].map((item) => (
+            {salaryPreview && (
+              <li>
+                <a
+                  href="/tools/in-hand-salary-calculator"
+                  data-google-vignette="false"
+                  className="hover:text-primary"
+                >
+                  Salary Calculator
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    Development preview
+                  </span>
+                </a>
+              </li>
+            )}
+            {[{ hash: "career-tools", label: "Career tools" }].map((item) => (
               <li key={item.hash}>
                 <Link
                   to="/"
@@ -128,6 +164,16 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            {developmentDashboardNavigationAllowed(import.meta.env) && (
+              <li>
+                <a href="/dashboard" data-google-vignette="false" className="hover:text-primary">
+                  My Dashboard{" "}
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    Private development preview
+                  </span>
+                </a>
+              </li>
+            )}
             {localServiceNavigationAllowed(import.meta.env) && (
               <li>
                 <Link to="/career-services" className="hover:text-primary">
@@ -145,6 +191,13 @@ export function Footer() {
                 Editorial policy
               </Link>
             </li>
+            {blogNavigationPreviewAllowed(import.meta.env) && (
+              <li>
+                <a href="/blog" className="hover:text-primary">
+                  Blog <span className="text-xs">· Editorial previews</span>
+                </a>
+              </li>
+            )}
           </ul>
         </nav>
 
@@ -158,7 +211,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-primary">
+                <Link to="/contact" data-google-vignette="false" className="hover:text-primary">
                   Contact us
                 </Link>
               </li>
