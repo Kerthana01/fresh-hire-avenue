@@ -4,36 +4,37 @@ import { ContactComposer } from "@/components/ContactComposer";
 import { ScamWarning } from "@/components/ScamWarning";
 import { CONTACT_INTRODUCTION } from "@/lib/contact";
 import { SITE_URL } from "@/lib/seo-schema";
+import { SOCIAL_URLS } from "@/lib/social-profiles";
 
 const CONTACT_LINKS = [
   {
     label: "LinkedIn",
     description: "Professional updates and connections.",
-    href: "https://www.linkedin.com/in/kerthana-s/",
+    href: SOCIAL_URLS.linkedin,
     Icon: Linkedin,
   },
   {
     label: "X (Twitter)",
     description: "Career Alerts announcements and updates.",
-    href: "https://x.com/kerthanak528",
+    href: SOCIAL_URLS.twitter,
     Icon: Twitter,
   },
   {
     label: "Instagram",
     description: "Job updates and career highlights.",
-    href: "https://www.instagram.com/career.alerts__/",
+    href: SOCIAL_URLS.instagram,
     Icon: Instagram,
   },
   {
     label: "YouTube",
     description: "Career guidance and job alert content.",
-    href: "https://www.youtube.com/@CareerAlerts-v4l",
+    href: SOCIAL_URLS.youtube,
     Icon: Youtube,
   },
   {
     label: "WhatsApp Channel",
     description: "Broadcast updates, not a private enquiry inbox.",
-    href: "https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34",
+    href: SOCIAL_URLS.whatsapp,
     Icon: MessageCircle,
   },
 ] as const;

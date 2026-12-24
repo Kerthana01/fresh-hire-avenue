@@ -5,6 +5,7 @@ Calculate Your Salary only when DEV is true, PROD is false and MODE is
 development. Available-tool status badges are omitted. All entry links use native anchors for fresh documents.
 Unknown or conflicting modes do not enable these entries.
 
+Production direct requests return HTTP 404; only the exact loopback development origin is allowed.
 Production homepage/navigation activation remains disabled. The calculator stays
 noindex and excluded from the sitemap. Existing restrictive CSP, browser-only
 calculations and isolated document handling remain unchanged.

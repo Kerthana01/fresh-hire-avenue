@@ -1,5 +1,7 @@
 // Shared JSON-LD builders for Career Alerts.
 // All schemas use absolute URLs and follow Google Rich Results guidelines.
+import { SOCIAL_URLS } from "./social-profiles";
+import { vacancyDeadline, vacancyOpen } from "./vacancy";
 
 export const SITE_URL = "https://careeralerts.co.in";
 export const SITE_NAME = "Career Alerts";
@@ -14,29 +16,35 @@ export const SITE_LOGO = `${SITE_URL}/og-image.jpg`;
 export function absoluteLogoUrl(logo?: string | null): string {
   if (!logo) return SITE_LOGO;
   const v = logo.trim();
-  if (v.startsWith("/")) return `${SITE_URL}${v}`;
-  if (v.startsWith(SITE_URL)) return v;
+  try {
+    const url = new URL(v, SITE_URL);
+    if (
+      (v.startsWith("/") || /^https:\/\//.test(v)) &&
+      url.origin === SITE_URL &&
+      !url.username &&
+      !url.password
+    )
+      return url.href;
+  } catch {
+    /* Invalid logo references use the generic social image only. */
+  }
   return SITE_LOGO;
 }
 export const CONTACT_EMAIL = "kerthana.careers@gmail.com";
 
-export const SOCIAL_PROFILES = [
-  "https://www.linkedin.com/company/career-alerts",
-  "https://x.com/careeralerts_in",
-  "https://www.instagram.com/careeralerts.in",
-  "https://www.youtube.com/@careeralerts",
-  "https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34",
-];
+export const SOCIAL_PROFILES = Object.values(SOCIAL_URLS);
 
 // --- Title helpers -------------------------------------------------------
 // Strip tabs, newlines, zero-width and other control characters, collapse
 // runs of whitespace and trim. Used everywhere a title is rendered.
 export function cleanTitle(value?: string | null): string {
-  return (value ?? "")
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001F\u007F\u200B-\u200D\uFEFF]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    (value ?? "")
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001F\u007F\u200B-\u200D\uFEFF]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 /**
@@ -189,7 +197,7 @@ export function detectEmploymentType(...sources: (string | null | undefined)[]):
   if (/\bpart[\s-]?time\b/.test(text)) types.push("PART_TIME");
   if (/\bcontract(or)?\b/.test(text)) types.push("CONTRACTOR");
   if (/\btemporary|temp\b/.test(text)) types.push("TEMPORARY");
-  if (types.length === 0) types.push("FULL_TIME");
+  if (/\bfull[\s-]?time\b/.test(text)) types.push("FULL_TIME");
   return types;
 }
 
@@ -206,13 +214,13 @@ export function parseSalary(
   if (!raw) return null;
   const s = raw.replace(/,/g, "");
   // Skip values that are clearly not officially published / are estimates.
-if (
-  /not\s*disclosed|undisclosed|not\s*specified|negotiable|best\s*in\s*industry|as\s*per\s*(company|industry|norms)|depend(s|ing)|competitive|market\s*standard|approximat|estimate|expected/i.test(
-    s,
-  )
-) {
-  return null;
-}
+  if (
+    /not\s*disclosed|undisclosed|not\s*specified|negotiable|best\s*in\s*industry|as\s*per\s*(company|industry|norms)|depend(s|ing)|competitive|market\s*standard|approximat|estimate|expected/i.test(
+      s,
+    )
+  ) {
+    return null;
+  }
   const currency = /\$/.test(s) ? "USD" : /€/.test(s) ? "EUR" : /£/.test(s) ? "GBP" : "INR";
   const lpa = /lpa|lakh|per\s*annum|\/\s*year|annually/i.test(s);
   const lakh = /lakh|lpa/i.test(s);
@@ -226,7 +234,13 @@ if (
     min *= 100000;
     max *= 100000;
   }
-  const unit: "YEAR" | "MONTH" | "HOUR" = hourly ? "HOUR" : monthly ? "MONTH" : lpa ? "YEAR" : "YEAR";
+  const unit: "YEAR" | "MONTH" | "HOUR" = hourly
+    ? "HOUR"
+    : monthly
+      ? "MONTH"
+      : lpa
+        ? "YEAR"
+        : "YEAR";
   return { currency, min, max, unit };
 }
 
@@ -238,14 +252,18 @@ export function parseExperienceMonths(raw?: string | null): number | null {
   if (!raw) return null;
   const s = raw.toLowerCase().trim();
   if (!s) return null;
+  // A batch/graduation year is not a duration, even when mixed with other numbers.
+  if (/\b(?:19|20)\d{2}\b|graduat|batch|passing|pass[ -]?out/.test(s)) return null;
   if (/fresher|fresh\s*graduate|entry[\s-]*level|no\s*experience|0\s*(?:year|yr)/i.test(s)) {
     return 0;
   }
-  const nums = Array.from(s.matchAll(/(\d+(?:\.\d+)?)/g)).map((m) => parseFloat(m[1]));
-  if (nums.length === 0) return null;
-  const years = Math.min(...nums); // Google asks for the minimum required
-  if (!Number.isFinite(years) || years < 0) return null;
-  return Math.round(years * 12);
+  const duration = s.match(
+    /(?:minimum\s*|at least\s*|over\s*|more than\s*)?(\d+(?:\.\d+)?)(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*\+?\s*(years?|yrs?|months?|mos?)\b/,
+  );
+  if (!duration) return null;
+  const amount = Number(duration[1]);
+  const months = /^m/.test(duration[2]) ? amount : amount * 12;
+  return Number.isFinite(months) && months >= 0 && months <= 1200 ? Math.round(months) : null;
 }
 
 // Extract { addressLocality, addressRegion } from a free-text location like
@@ -256,10 +274,7 @@ function parseAddress(location: string): { addressLocality?: string; addressRegi
     .split(/[,/|]+/)
     .map((p) => p.trim())
     .filter(
-      (p) =>
-        p &&
-        !/^india$/i.test(p) &&
-        !/^remote|wfh|work\s*from\s*home|anywhere$/i.test(p),
+      (p) => p && !/^india$/i.test(p) && !/^remote|wfh|work\s*from\s*home|anywhere$/i.test(p),
     );
 
   if (parts.length === 0) return {};
@@ -305,11 +320,11 @@ function parseAddress(location: string): { addressLocality?: string; addressRegi
 
   const locality = parts[0];
 
-  const region = parts.slice(1).find((part) =>
-    Array.from(indianStatesAndUTs).some(
-      (state) => state.toLowerCase() === part.toLowerCase(),
-    ),
-  );
+  const region = parts
+    .slice(1)
+    .find((part) =>
+      Array.from(indianStatesAndUTs).some((state) => state.toLowerCase() === part.toLowerCase()),
+    );
 
   return {
     addressLocality: locality,
@@ -329,7 +344,8 @@ function pruneSchema<T>(value: T): T {
       const pv = pruneSchema(v);
       if (pv === undefined || pv === null) continue;
       if (typeof pv === "string" && pv.trim() === "") continue;
-      if (typeof pv === "object" && !Array.isArray(pv) && Object.keys(pv as object).length === 0) continue;
+      if (typeof pv === "object" && !Array.isArray(pv) && Object.keys(pv as object).length === 0)
+        continue;
       if (Array.isArray(pv) && pv.length === 0) continue;
       out[k] = pv;
     }
@@ -338,27 +354,37 @@ function pruneSchema<T>(value: T): T {
   return value;
 }
 
-export function jobPostingSchema(job: {
-  id: string;
-  slug: string;
-  job_title: string;
-  job_description: string;
-  company_name: string;
-  company_logo: string | null;
-  location: string | null;
-  experience: string | null;
-  salary: string | null;
-  created_at: string;
-  last_date: string | null;
-  apply_link: string;
-  qualification?: string | null;
-  skills?: string | null;
-}) {
+export function jobPostingSchema(
+  job: {
+    id: string;
+    slug: string;
+    job_title: string;
+    job_description: string;
+    company_name: string;
+    company_logo: string | null;
+    location: string | null;
+    experience: string | null;
+    salary: string | null;
+    created_at: string;
+    last_date: string | null;
+    apply_link: string;
+    qualification?: string | null;
+    skills?: string | null;
+  },
+  now = Date.now(),
+) {
+  if (!vacancyOpen(job.last_date, now)) return null;
   const remote = isRemoteLocation(job.location);
   const employmentType = detectEmploymentType(job.job_title, job.experience);
   const salary = parseSalary(job.salary);
-  const absoluteLogo = absoluteLogoUrl(job.company_logo);
- const directApply = false;
+  // Only an explicitly supplied employer image belongs in hiringOrganization.
+  const absoluteLogo =
+    job.company_logo &&
+    absoluteLogoUrl(job.company_logo) !== SITE_LOGO &&
+    !/^https:\/\/careeralerts\.co\.in\/(?:brand\/|favicon)/.test(absoluteLogoUrl(job.company_logo))
+      ? absoluteLogoUrl(job.company_logo)
+      : undefined;
+  const directApply = false;
 
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -382,8 +408,9 @@ export function jobPostingSchema(job: {
   };
 
   if (job.last_date) {
-    const d = new Date(job.last_date);
-    if (!isNaN(d.getTime())) schema.validThrough = d.toISOString();
+    const deadline = vacancyDeadline(job.last_date);
+    if (deadline !== null && Number.isFinite(deadline))
+      schema.validThrough = new Date(deadline).toISOString();
   }
 
   if (remote) {
@@ -426,11 +453,11 @@ export function jobPostingSchema(job: {
   }
 
   if (
-  job.qualification &&
-  !/not\s*(officially\s*)?specified|not\s*disclosed|unknown|n\/a/i.test(job.qualification)
-) {
-  schema.educationRequirements = job.qualification;
-}
+    job.qualification &&
+    !/not\s*(officially\s*)?specified|not\s*disclosed|unknown|n\/a/i.test(job.qualification)
+  ) {
+    schema.educationRequirements = job.qualification;
+  }
   if (job.experience) {
     const months = parseExperienceMonths(job.experience);
     if (months !== null) {

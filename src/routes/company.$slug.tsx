@@ -65,7 +65,7 @@ export const Route = createFileRoute("/company/$slug")({
       </Link>
     </div>
   ),
-  head: ({ params }) => {
+  head: ({ params, loaderData }) => {
     const name = params.slug
       .split("-")
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -76,6 +76,9 @@ export const Route = createFileRoute("/company/$slug")({
     return {
       meta: [
         { title },
+        ...(loaderData && loaderData.total === 0
+          ? [{ name: "robots", content: "noindex, follow" }]
+          : []),
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },

@@ -658,15 +658,15 @@ function NewsletterSection() {
     setBusy(false);
     if (error) {
       if (error.code === "23505") {
-        toast.success("You're already subscribed!");
+        toast.success("Your email is already saved.");
         setDone(true);
       } else {
-        toast.error(error.message || "Could not subscribe");
+        toast.error("Your email could not be saved. Please try again later.");
       }
       return;
     }
     setDone(true);
-    toast.success("Subscribed! You'll get daily job alerts.");
+    toast.success("Your email has been saved. Automated email delivery is not enabled yet.");
   };
 
   return (
@@ -680,7 +680,8 @@ function NewsletterSection() {
             Make room for your next opportunity.
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Subscribe to Career Alerts for job and career updates.
+            Register your interest in future job and career email updates. Automated email delivery
+            is not enabled yet.
           </p>
         </div>
         {done ? (
@@ -689,7 +690,9 @@ function NewsletterSection() {
             className="flex items-center gap-3 rounded-xl border border-primary/20 bg-background p-5"
           >
             <CheckCircle2 className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-            <p className="text-sm font-medium">You’re subscribed to Career Alerts.</p>
+            <p className="text-sm font-medium">
+              Your email is saved. Automated email delivery is not enabled yet.
+            </p>
           </div>
         ) : (
           <div>

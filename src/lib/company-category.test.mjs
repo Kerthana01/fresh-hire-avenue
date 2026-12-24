@@ -8,6 +8,8 @@ import { createClient } from "@supabase/supabase-js";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import ts from "typescript";
+import { loadBlog } from "./blog/test-support.mjs";
+const vacancyModel = await loadBlog("lib/vacancy.ts");
 
 const originalFetch = globalThis.fetch;
 let unstubbed = 0;
@@ -22,6 +24,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const jsx = (type, props) => ({ type, props });
 async function load(file, definitions) {
   definitions = {
+    "./vacancy": vacancyModel,
     "@/components/advertising/AdvertisingJobGrid": { AdvertisingJobGrid: "advertising-job-grid" },
     ...definitions,
   };
@@ -326,7 +329,8 @@ test("category totals use a scoped HEAD count without search or page restriction
   assert.equal(method, "HEAD");
   assert.equal(url.searchParams.get("category_id"), "eq." + category.id);
   assert.equal(url.searchParams.get("is_published"), "eq.true");
-  for (const key of ["or", "offset", "limit"]) assert.equal(url.searchParams.has(key), false);
+  assert.equal(url.searchParams.get("or"), "(" + vacancyModel.activeVacancyFilter() + ")");
+  for (const key of ["offset", "limit"]) assert.equal(url.searchParams.has(key), false);
 });
 
 test("unknown category totals and query errors never become successful zero totals", async () => {

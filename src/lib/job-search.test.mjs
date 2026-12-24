@@ -8,6 +8,8 @@ import { createClient } from "@supabase/supabase-js";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import ts from "typescript";
+import { loadBlog } from "./blog/test-support.mjs";
+const vacancyModel = await loadBlog("lib/vacancy.ts");
 
 const originalFetch = globalThis.fetch;
 let unstubbedRequests = 0;
@@ -24,6 +26,7 @@ const jsx = (type, props) => ({ type, props });
 async function load(file, definitions) {
   const context = createContext({ console, URL });
   definitions = {
+    "./vacancy": vacancyModel,
     "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
     "@/components/advertising/AdvertisingJobGrid": { AdvertisingJobGrid: "advertising-job-grid" },
     ...definitions,
@@ -197,6 +200,9 @@ test("filter and sort changes reset the page while preserving other applied valu
 // Independent, strict reader for the small quoted OR grammar we emit. Separators
 // inside quoted strings must remain data, never a new condition or operator.
 function readKeywordConditions(value) {
+  const prefix = `(and(or(${vacancyModel.activeVacancyFilter()}),or(`;
+  assert.ok(value.startsWith(prefix) && value.endsWith(")))"));
+  value = "(" + value.slice(prefix.length, -3) + ")";
   assert.ok(value.startsWith("(") && value.endsWith(")"));
   const text = value.slice(1, -1);
   const result = [];

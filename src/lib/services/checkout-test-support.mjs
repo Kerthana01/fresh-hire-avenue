@@ -10,6 +10,8 @@ const toolNavigation = await loadAdvertising("components/ToolNavigation.tsx", {
   definitions: { "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "fragment" } },
 });
 export const checkoutTestModules = {
+  "@/lib/vacancy": await loadAdvertising("lib/vacancy.ts"),
+  "@/lib/social-profiles": await loadAdvertising("lib/social-profiles.ts"),
   "@/components/ToolNavigation": toolNavigation,
   "./lib/services/release": release,
   "@/lib/services/checkout-document": document,

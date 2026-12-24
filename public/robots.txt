@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /auth
+# Public authentication shells carry noindex; allow crawlers to read it.
+# Private data is protected by authorization, never by robots.txt.
 
 Sitemap: https://careeralerts.co.in/sitemap.xml

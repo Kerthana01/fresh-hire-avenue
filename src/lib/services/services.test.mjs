@@ -77,6 +77,7 @@ async function load(path, definitions = {}, { env = development } = {}) {
     if (Object.hasOwn(definitions, name)) return get(name);
     if (name.startsWith("@/lib/services/")) return get(name.replace("@/", "") + ".ts");
     if (name === "@/lib/seo-schema") return get("lib/seo-schema.ts");
+    if (name === "@/lib/social-profiles") return get("lib/social-profiles.ts");
     if (name === "@/lib/blog/release") return get("lib/blog/release.ts");
     if (name === "@/lib/dashboard/model") return get("lib/dashboard/model.ts");
     assert.ok(name.startsWith("."), "Unapproved offline dependency: " + name);

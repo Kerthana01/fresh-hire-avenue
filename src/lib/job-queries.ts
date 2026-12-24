@@ -1,3 +1,4 @@
+import { activeVacancyFilter, vacancyOpen } from "./vacancy";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { JobCardData } from "@/components/JobCard";
@@ -10,7 +11,7 @@ import {
 } from "@/lib/job-search";
 
 const CARD_FIELDS =
-  "slug,company_name,company_logo,job_title,location,experience,qualification,salary,created_at,is_featured";
+  "slug,company_name,company_logo,job_title,location,experience,qualification,salary,created_at,is_featured,last_date";
 
 export const PAGE_SIZE = 12;
 
@@ -30,6 +31,7 @@ export const latestJobsQuery = queryOptions({
       .from("jobs")
       .select(CARD_FIELDS)
       .eq("is_published", true)
+      .or(activeVacancyFilter())
       .order("created_at", { ascending: false })
       .limit(8);
     if (error) throw error;
@@ -44,6 +46,7 @@ export const trendingJobsQuery = queryOptions({
       .from("jobs")
       .select("slug,company_name,job_title")
       .eq("is_published", true)
+      .or(activeVacancyFilter())
       .eq("is_trending", true)
       .order("created_at", { ascending: false })
       .limit(6);
@@ -58,7 +61,8 @@ export const featuredCompaniesQuery = queryOptions({
     const { data, error } = await supabase
       .from("jobs")
       .select("company_name,company_logo")
-      .eq("is_published", true);
+      .eq("is_published", true)
+      .or(activeVacancyFilter());
     if (error) throw error;
     const map = new Map<string, { name: string; logo: string | null; count: number }>();
     for (const row of data ?? []) {
@@ -128,12 +132,14 @@ export const jobsListQuery = (params: JobsListParams) => {
         .order("id", { ascending: true })
         .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
-      if (q) {
-        const literal = literalJobTextFilter(q);
-        builder = builder.or(
-          `job_title.imatch.${literal},company_name.imatch.${literal},location.imatch.${literal}`,
-        );
-      }
+      const literal = q ? literalJobTextFilter(q) : undefined;
+      builder = builder.or(
+        activeVacancyFilter(
+          literal
+            ? `job_title.imatch.${literal},company_name.imatch.${literal},location.imatch.${literal}`
+            : undefined,
+        ),
+      );
       if (categoryId) builder = builder.eq("category_id", categoryId);
       if (location) builder = builder.filter("location", "imatch", literalJobTextFilter(location));
       if (experience)
@@ -170,6 +176,7 @@ export const categoryJobsQuery = (categoryId: string | undefined) =>
         .from("jobs")
         .select(CARD_FIELDS)
         .eq("is_published", true)
+        .or(activeVacancyFilter())
         .eq("category_id", categoryId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -184,6 +191,7 @@ export const allPublishedJobsQuery = queryOptions({
       .from("jobs")
       .select(CARD_FIELDS)
       .eq("is_published", true)
+      .or(activeVacancyFilter())
       .order("created_at", { ascending: false });
     if (error) throw error;
     return (data ?? []) as JobCardData[];
@@ -199,7 +207,11 @@ export const categoryCountsQuery = queryOptions({
   queryFn: async () => {
     const [cats, jobs] = await Promise.all([
       supabase.from("categories").select("id,slug,name,description,sort_order").order("sort_order"),
-      supabase.from("jobs").select("category_id").eq("is_published", true),
+      supabase
+        .from("jobs")
+        .select("category_id")
+        .eq("is_published", true)
+        .or(activeVacancyFilter()),
     ]);
     if (cats.error) throw cats.error;
     if (jobs.error) throw jobs.error;
@@ -220,6 +232,7 @@ export const categoryPublishedCountQuery = (categoryId: string) =>
         .from("jobs")
         .select("id", { count: "exact", head: true })
         .eq("is_published", true)
+        .or(activeVacancyFilter())
         .eq("category_id", categoryId);
       if (error) throw error;
       if (count === null) throw new Error("The category total could not be confirmed.");
@@ -259,11 +272,13 @@ export function companyJobsPage(
   categories: Array<{ id: string; slug: string }>,
 ) {
   const { q, category, location, experience, sort, page } = normalizeJobSearch(params);
-  const matches = directory.filter((job) => slugify(job.company_name) === slug);
-  const company = matches[0]
+  const activeDirectory = directory.filter((job) => vacancyOpen(job.last_date));
+  const historical = directory.filter((job) => slugify(job.company_name) === slug);
+  const matches = activeDirectory.filter((job) => slugify(job.company_name) === slug);
+  const company = historical[0]
     ? {
-        name: matches[0].company_name,
-        logo: matches.find((job) => job.company_logo)?.company_logo ?? null,
+        name: historical[0].company_name,
+        logo: historical.find((job) => job.company_logo)?.company_logo ?? null,
       }
     : null;
   const selectedCategory = category ? categories.find((item) => item.slug === category) : undefined;
@@ -293,7 +308,7 @@ export function companyJobsPage(
     string,
     { slug: string; name: string; logo: string | null; count: number }
   >();
-  for (const job of directory) {
+  for (const job of activeDirectory) {
     const key = slugify(job.company_name);
     if (!key || key === slug) continue;
     const entry = related.get(key);

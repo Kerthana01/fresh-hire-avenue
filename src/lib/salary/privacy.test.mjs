@@ -69,7 +69,11 @@ async function load(
   await m.evaluate();
   return m.namespace;
 }
-async function server({ fail = false, status = 200 } = {}) {
+async function server({
+  fail = false,
+  status = 200,
+  env = { DEV: true, PROD: false, MODE: "development" },
+} = {}) {
   const calls = [],
     logs = [];
   const m = await load(
@@ -88,6 +92,7 @@ async function server({ fail = false, status = 200 } = {}) {
         Response,
         console: { error: (...values) => logs.push(values) },
       },
+      env,
       dynamic: async (name) => {
         assert.equal(name, "@tanstack/react-start/server-entry");
         return {
@@ -106,10 +111,10 @@ async function server({ fail = false, status = 200 } = {}) {
     calls,
     logs,
     request: (suffix = path, init) =>
-      m.default.fetch(new Request("http://local.example.invalid" + suffix, init), {}, {}),
+      m.default.fetch(new Request("http://127.0.0.1:8080" + suffix, init), {}, {}),
   };
 }
-test("salary GET/HEAD are isolated and noindex even in production", async () => {
+test("salary GET/HEAD are isolated and noindex on the approved development origin", async () => {
   const fixture = await server();
   for (const method of ["GET", "HEAD"]) {
     const response = await fixture.request(path, { method });
@@ -130,7 +135,7 @@ test("salary and ATS retain identical restrictive CSP", async () => {
     (await f.request()).headers.get("Content-Security-Policy"),
     (await f.request(ats)).headers.get("Content-Security-Policy"),
   );
-  assert.equal((await f.request(ats)).headers.get("X-Robots-Tag"), null);
+  assert.equal((await f.request(ats)).headers.get("X-Robots-Tag"), "noindex, nofollow");
 });
 test("salary query strings and aliases redirect before SSR without retaining values", async () => {
   const f = await server();

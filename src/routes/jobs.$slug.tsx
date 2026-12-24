@@ -2,6 +2,8 @@ import { AdSlot } from "@/components/advertising/AdSlot";
 import { articleAdBreaks, previewArticleBreaks } from "@/lib/advertising/placements";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { activeVacancyFilter, vacancyDeadline, vacancyOpen } from "@/lib/vacancy";
 import { format } from "date-fns";
 import {
   ArrowLeft,
@@ -36,6 +38,9 @@ import { jobArticleSections, jobHeading } from "@/lib/job-article";
 import { ScamWarning } from "@/components/ScamWarning";
 import { slugify } from "@/lib/slug";
 
+const vacancyDateLabel = (value: string) =>
+  Number.isFinite(vacancyDeadline(value)) ? format(new Date(value), "PPP") : "Not verified";
+
 const jobQuery = (slug: string) => ({
   queryKey: ["job", slug],
   queryFn: async () => {
@@ -57,6 +62,8 @@ export const Route = createFileRoute("/jobs/$slug")({
   },
   head: ({ loaderData, params }) => {
     const job = loaderData;
+    const open = job ? vacancyOpen(job.last_date) : false;
+    const posting = job ? jobPostingSchema(job) : null;
     const headline = job ? jobHeadline(job) : "";
     const title = job ? `${headline} — Career Alerts` : "Job — Career Alerts";
     const desc = job
@@ -82,7 +89,7 @@ export const Route = createFileRoute("/jobs/$slug")({
           {
             q: "What is the last date to apply?",
             a: job.last_date
-              ? `The last date to apply is ${format(new Date(job.last_date), "PPP")}.`
+              ? `The last date to apply is ${vacancyDateLabel(job.last_date)}.`
               : "Apply as soon as possible — the role may close once positions are filled.",
           },
           {
@@ -94,6 +101,7 @@ export const Route = createFileRoute("/jobs/$slug")({
     return {
       meta: [
         { title: cleanTitle(job?.meta_title) || title },
+        ...(!open ? [{ name: "robots", content: "noindex, follow" }] : []),
         { name: "description", content: desc },
         { property: "og:title", content: ogTitle },
         { property: "og:description", content: desc },
@@ -107,10 +115,14 @@ export const Route = createFileRoute("/jobs/$slug")({
       links: [{ rel: "canonical", href: `https://careeralerts.co.in/jobs/${params.slug}` }],
       scripts: job
         ? [
-            {
-              type: "application/ld+json",
-              children: safeJsonLd(jobPostingSchema(job)),
-            },
+            ...(posting
+              ? [
+                  {
+                    type: "application/ld+json",
+                    children: safeJsonLd(posting),
+                  },
+                ]
+              : []),
             {
               type: "application/ld+json",
               children: safeJsonLd(
@@ -124,10 +136,14 @@ export const Route = createFileRoute("/jobs/$slug")({
                 ]),
               ),
             },
-            {
-              type: "application/ld+json",
-              children: safeJsonLd(faqPageSchema(faqItems)),
-            },
+            ...(open
+              ? [
+                  {
+                    type: "application/ld+json",
+                    children: safeJsonLd(faqPageSchema(faqItems)),
+                  },
+                ]
+              : []),
           ]
         : [],
     };
@@ -155,6 +171,24 @@ export const Route = createFileRoute("/jobs/$slug")({
 function JobDetailPage() {
   const { slug } = Route.useParams();
   const { data: job } = useSuspenseQuery(jobQuery(slug));
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const deadline = vacancyDeadline(job?.last_date);
+    const delay =
+      deadline !== null && Number.isFinite(deadline)
+        ? Math.min(2_147_483_647, Math.max(1, deadline - Date.now() + 1))
+        : 2_147_483_647;
+    const timer =
+      deadline !== null && deadline >= Date.now() ? setTimeout(refresh, delay) : undefined;
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [job?.last_date, now]);
 
   const related = useQuery({
     queryKey: ["related", job?.category_id, job?.id],
@@ -167,6 +201,7 @@ function JobDetailPage() {
             "slug,company_name,company_logo,job_title,location,experience,qualification,salary,created_at,is_featured",
           )
           .eq("is_published", true)
+          .or(activeVacancyFilter())
           .neq("id", job!.id);
 
       const results: JobCardData[] = [];
@@ -197,6 +232,7 @@ function JobDetailPage() {
   });
 
   if (!job) return null;
+  const open = vacancyOpen(job.last_date, now);
 
   const displayTitle = cleanTitle(job.job_title) || jobHeadline(job);
 
@@ -237,6 +273,15 @@ function JobDetailPage() {
           {displayTitle}
         </span>
       </nav>
+      {!open && (
+        <div
+          role="status"
+          className="mb-6 rounded-xl border border-border bg-muted p-5 text-sm leading-6"
+        >
+          <strong>Applications closed.</strong> This listing is retained for reference. Its deadline
+          has passed or could not be verified. Please browse current opportunities instead.
+        </div>
+      )}
 
       <header
         id="job-header"
@@ -302,7 +347,7 @@ function JobDetailPage() {
               <Copy aria-hidden="true" />
               Copy link
             </Button>
-            <ApplyButton href={job.apply_link} />
+            <ApplyButton href={job.apply_link} lastDate={job.last_date} open={open} />
           </div>
         </div>
       </header>
@@ -317,7 +362,7 @@ function JobDetailPage() {
                 id: section.id,
                 label: section.title,
               })),
-              { id: "faq", label: "Questions & answers" },
+              ...(open ? [{ id: "faq", label: "Questions & answers" }] : []),
               { id: "apply", label: applicationHeading },
             ]}
           />
@@ -331,7 +376,7 @@ function JobDetailPage() {
               <Row label="Salary">{job.salary || "Not disclosed"}</Row>
               <Row label="Location">{job.location || "Not specified"}</Row>
               <Row label="Last date">
-                {job.last_date ? format(new Date(job.last_date), "PPP") : "Not specified"}
+                {job.last_date ? vacancyDateLabel(job.last_date) : "Not specified"}
               </Row>
               <Row label="Published">{format(new Date(job.created_at), "PPP")}</Row>
             </dl>
@@ -365,7 +410,7 @@ function JobDetailPage() {
                   content={{
                     status: "ready",
                     published: job.is_published === true,
-                    substantive: Boolean(job.job_description?.trim()),
+                    substantive: open && Boolean(job.job_description?.trim()),
                     articleBreakCount: adBreaks.length,
                     previewPlacementCount: previewBreaks.length,
                   }}
@@ -374,52 +419,67 @@ function JobDetailPage() {
             }}
           />
 
-          <Section id="faq" title="Frequently asked questions">
-            <FAQ
-              items={[
-                {
-                  q: `What is the role offered by ${job.company_name}?`,
-                  a: `${job.company_name} is hiring for the role of ${job.job_title}${job.location ? ` in ${job.location}` : ""}.`,
-                },
-                {
-                  q: "Who can apply for this job?",
-                  a:
-                    job.eligibility ||
-                    `Candidates meeting the qualification${job.qualification ? ` (${job.qualification})` : ""}${job.experience ? ` and experience requirement (${job.experience})` : ""} are eligible to apply.`,
-                },
-                {
-                  q: "What is the last date to apply?",
-                  a: job.last_date
-                    ? `The last date to apply is ${format(new Date(job.last_date), "PPP")}.`
-                    : "Apply as soon as possible — the role may close once positions are filled.",
-                },
-                {
-                  q: "How do I apply for this job?",
-                  a: `Click the "Apply for this Job" button on this page to be redirected to the official application link of ${job.company_name}.`,
-                },
-              ]}
-            />
-          </Section>
+          {open && (
+            <Section id="faq" title="Frequently asked questions">
+              <FAQ
+                items={[
+                  {
+                    q: `What is the role offered by ${job.company_name}?`,
+                    a: `${job.company_name} is hiring for the role of ${job.job_title}${job.location ? ` in ${job.location}` : ""}.`,
+                  },
+                  {
+                    q: "Who can apply for this job?",
+                    a:
+                      job.eligibility ||
+                      `Candidates meeting the qualification${job.qualification ? ` (${job.qualification})` : ""}${job.experience ? ` and experience requirement (${job.experience})` : ""} are eligible to apply.`,
+                  },
+                  {
+                    q: "What is the last date to apply?",
+                    a: job.last_date
+                      ? `The last date to apply is ${vacancyDateLabel(job.last_date)}.`
+                      : "Apply as soon as possible — the role may close once positions are filled.",
+                  },
+                  {
+                    q: "How do I apply for this job?",
+                    a: `Click the "Apply for this Job" button on this page to be redirected to the official application link of ${job.company_name}.`,
+                  },
+                ]}
+              />
+            </Section>
+          )}
           <Section id="apply" title={applicationHeading}>
-            <p>
-              Continue through the application link supplied with this listing. Check the employer’s
-              requirements and any deadline on its application page.
-            </p>
+            {open ? (
+              <p>
+                Continue through the application link supplied with this listing. Check the
+                employer’s requirements and any deadline on its application page.
+              </p>
+            ) : (
+              <p>
+                Applications are closed for this archived listing. No application link is available.
+              </p>
+            )}
             <p className="mt-2 text-sm text-muted-foreground">
               {job.last_date
-                ? "Last date: " + format(new Date(job.last_date), "PPP")
+                ? "Last date: " + vacancyDateLabel(job.last_date)
                 : "No application deadline was provided in this listing."}
             </p>
             <div className="mt-4 lg:hidden">
-              <ApplyButton href={job.apply_link} label="Apply for this Job" />
+              <ApplyButton
+                href={job.apply_link}
+                lastDate={job.last_date}
+                open={open}
+                label="Apply for this Job"
+              />
             </div>
-            <p className="mt-3 hidden text-sm text-muted-foreground lg:block">
-              Use Apply Now in the application sidebar, or{" "}
-              <a href="#job-header" className="text-primary underline underline-offset-2">
-                return to the job header
-              </a>
-              .
-            </p>
+            {open && (
+              <p className="mt-3 hidden text-sm text-muted-foreground lg:block">
+                Use Apply Now in the application sidebar, or{" "}
+                <a href="#job-header" className="text-primary underline underline-offset-2">
+                  return to the job header
+                </a>
+                .
+              </p>
+            )}
           </Section>
 
           <ScamWarning />
@@ -486,16 +546,26 @@ function JobDetailPage() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                 Your next step
               </p>
-              <h2 className="text-xl font-semibold tracking-tight">Apply at {job.company_name}</h2>
+              <h2 className="text-xl font-semibold tracking-tight">
+                {open ? "Apply at " : "Archived listing at "}
+                {job.company_name}
+              </h2>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                The application opens in a new tab using the link provided for this role.
+                {open
+                  ? "The application opens in a new tab using the link provided for this role."
+                  : "This vacancy no longer accepts applications through this listing."}
               </p>
               <div className="mt-5">
-                <ApplyButton href={job.apply_link} className="w-full" />
+                <ApplyButton
+                  href={job.apply_link}
+                  lastDate={job.last_date}
+                  open={open}
+                  className="w-full"
+                />
               </div>
               <p className="mt-3 break-words text-xs leading-5 text-muted-foreground">
                 {job.last_date
-                  ? "Last date: " + format(new Date(job.last_date), "PPP")
+                  ? "Last date: " + vacancyDateLabel(job.last_date)
                   : "Deadline not specified"}
               </p>
             </section>
@@ -548,14 +618,32 @@ function ApplyButton({
   href,
   label = "Apply Now",
   className = "",
+  lastDate,
+  open = true,
 }: {
   href: string;
   label?: string;
   className?: string;
+  lastDate?: string | null;
+  open?: boolean;
 }) {
+  if (!open || !vacancyOpen(lastDate))
+    return (
+      <Button size="lg" className={className} disabled>
+        Applications closed
+      </Button>
+    );
   return (
     <Button asChild size="lg" className={"min-h-12 whitespace-normal text-center " + className}>
-      <a href={href} data-google-vignette="false" target="_blank" rel="noopener noreferrer">
+      <a
+        href={href}
+        data-google-vignette="false"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(event) => {
+          if (!vacancyOpen(lastDate)) event.preventDefault();
+        }}
+      >
         {label}
         <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="sr-only"> (opens in a new tab)</span>

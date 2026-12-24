@@ -21,6 +21,8 @@ after(() => {
 });
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const plain = (value) => JSON.parse(JSON.stringify(value));
+const socialModel = await load("./social-profiles.ts");
+const vacancyModel = await load("./vacancy.ts");
 
 async function load(path, dependencies = {}, globals = {}) {
   const context = createContext(globals);
@@ -35,7 +37,11 @@ async function load(path, dependencies = {}, globals = {}) {
     { context },
   );
   await module.link((name) => {
-    const values = dependencies[name];
+    const values = ["@/lib/social-profiles", "./social-profiles"].includes(name)
+      ? socialModel
+      : name === "./vacancy"
+        ? vacancyModel
+        : dependencies[name];
     assert.ok(values, "Unexpected offline dependency: " + name);
     return new SyntheticModule(
       Object.keys(values),

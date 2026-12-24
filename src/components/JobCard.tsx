@@ -22,6 +22,7 @@ export interface JobCardData {
   qualification?: string | null;
   created_at: string;
   is_featured?: boolean;
+  last_date?: string | null;
 }
 
 export function JobCard({ job }: { job: JobCardData }) {

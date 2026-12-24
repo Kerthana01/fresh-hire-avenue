@@ -18,6 +18,31 @@ type ServerEntry = {
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
+function protectPublicResponse(response: Response): Response {
+  const protectedResponse = protectAdvertisingResponse(response);
+  if (import.meta.env.PROD && import.meta.env.MODE === "production") return protectedResponse;
+  const headers = new Headers(protectedResponse.headers);
+  const upstream = headers.get("X-Robots-Tag");
+  headers.set(
+    "X-Robots-Tag",
+    [
+      ...new Set([
+        ...(upstream ?? "")
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+        "noindex",
+        "nofollow",
+      ]),
+    ].join(", "),
+  );
+  return new Response(protectedResponse.body, {
+    status: protectedResponse.status,
+    statusText: protectedResponse.statusText,
+    headers,
+  });
+}
+
 function protectAdminResponse(response: Response): Response {
   const headers = new Headers(response.headers);
   const robots = headers.get("X-Robots-Tag");
@@ -54,7 +79,7 @@ function protectBlogPreview(response: Response): Response {
   headers.set("X-Robots-Tag", upstream ? `${upstream}, noindex, nofollow` : "noindex, nofollow");
   headers.set("Cache-Control", "no-store");
   headers.set("Referrer-Policy", "no-referrer");
-  return protectAdvertisingResponse(
+  return protectPublicResponse(
     new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
@@ -129,7 +154,8 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
     return response;
   }
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  consumeLastCapturedError();
+  console.error("[Career Alerts] SSR response failed.");
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -292,6 +318,14 @@ export default {
     if (privatePath) {
       const protect = (response: Response) =>
         protectCheckerResponse(response, privatePath === SALARY_PATH);
+      if (
+        privatePath === SALARY_PATH &&
+        (import.meta.env.DEV !== true ||
+          import.meta.env.PROD !== false ||
+          import.meta.env.MODE !== "development" ||
+          url.origin !== "http://127.0.0.1:8080")
+      )
+        return protect(new Response("Page not found.", { status: 404 }));
       const unavailable =
         privatePath === COVER_PATH
           ? "The cover letter builder is temporarily unavailable."
@@ -332,20 +366,21 @@ export default {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       const normalizedResponse = await normalizeCatastrophicSsrResponse(response);
-      return protectAdvertisingResponse(
+      return protectPublicResponse(
         path === "/admin" || path.startsWith("/admin/")
           ? protectAdminResponse(normalizedResponse)
           : isInterview
             ? protectInterviewIndexing(normalizedResponse, url)
             : normalizedResponse,
       );
-    } catch (error) {
-      console.error(error);
+    } catch {
+      consumeLastCapturedError();
+      console.error("[Career Alerts] SSR request failed.");
       const response = new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
-      return protectAdvertisingResponse(
+      return protectPublicResponse(
         path === "/admin" || path.startsWith("/admin/")
           ? protectAdminResponse(response)
           : isInterview

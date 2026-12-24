@@ -1087,9 +1087,9 @@ test("sitemap includes exactly one canonical checker URL without changing publis
     {
       globals: { Response },
       dynamic: async (name) => {
-        assert.equal(name, "@/integrations/supabase/client.server");
+        assert.equal(name, "@/lib/sitemap-client.server");
         return {
-          supabaseAdmin: {
+          sitemapReadClient: () => ({
             from: (table) => ({
               select: (columns) => {
                 calls.push({ table, columns });
@@ -1097,13 +1097,13 @@ test("sitemap includes exactly one canonical checker URL without changing publis
                   ? {
                       eq: (column, value) => {
                         calls.push({ column, value });
-                        return { data: [] };
+                        return { or: () => ({ data: [], count: 0 }) };
                       },
                     }
-                  : { data: [] };
+                  : { data: [], count: 0 };
               },
             }),
-          },
+          }),
         };
       },
     },

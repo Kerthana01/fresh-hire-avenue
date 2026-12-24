@@ -29,8 +29,9 @@ export const Route = createFileRoute("/privacy")({
       <h1 className="text-4xl font-bold tracking-tight">Privacy Policy</h1>
       <div className="prose prose-lg mt-6 max-w-none text-foreground/90">
         <p>
-          We handle newsletter subscriptions, account information and optional career features as
-          described below. You may unsubscribe from the newsletter at any time.
+          We handle email update registrations, account information and optional career features as
+          described below. Registration saves your interest only; automated newsletter delivery is
+          not configured. Contact us to request removal of your registered email address.
         </p>
         <p>For questions, contact us via the contact page.</p>
         <h2>Contact enquiries</h2>

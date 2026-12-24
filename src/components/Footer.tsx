@@ -5,31 +5,32 @@ import { developmentDashboardNavigationAllowed } from "@/lib/dashboard/model";
 import { useQuery } from "@tanstack/react-query";
 import { categoryCountsQuery } from "@/lib/job-queries";
 import { Instagram, Linkedin, MessageCircle, Twitter, Youtube } from "lucide-react";
+import { SOCIAL_URLS } from "@/lib/social-profiles";
 
 const SOCIAL_LINKS = [
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/kerthana-s/",
+    href: SOCIAL_URLS.linkedin,
     Icon: Linkedin,
   },
   {
     label: "X (Twitter)",
-    href: "https://x.com/kerthanak528",
+    href: SOCIAL_URLS.twitter,
     Icon: Twitter,
   },
   {
     label: "Instagram",
-    href: "https://www.instagram.com/career.alerts__/",
+    href: SOCIAL_URLS.instagram,
     Icon: Instagram,
   },
   {
     label: "YouTube",
-    href: "http://www.youtube.com/@CareerAlerts-v4l",
+    href: SOCIAL_URLS.youtube,
     Icon: Youtube,
   },
   {
     label: "WhatsApp Channel",
-    href: "https://whatsapp.com/channel/0029VbCFVJ7BA1euBgf2UV34",
+    href: SOCIAL_URLS.whatsapp,
     Icon: MessageCircle,
   },
 ] as const;

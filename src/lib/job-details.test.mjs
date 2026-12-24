@@ -21,10 +21,19 @@ after(() => {
 });
 const jsx = (type, props) => ({ type, props });
 const plain = (value) => JSON.parse(JSON.stringify(value));
+const vacancyModel = await loadAdvertising("lib/vacancy.ts");
+const socialModel = await loadAdvertising("lib/social-profiles.ts");
 const icons = (...names) => Object.fromEntries(names.map((name) => [name, name]));
 
 async function load(file, definitions = {}, globals = {}) {
   definitions = {
+    "./vacancy": vacancyModel,
+    "./social-profiles": socialModel,
+    "@/lib/vacancy": vacancyModel,
+    react: {
+      useEffect() {},
+      useState: (value) => [typeof value === "function" ? value() : value, () => {}],
+    },
     "@/components/advertising/AdSlot": { AdSlot: "advertising-slot" },
     "@/lib/advertising/placements": {
       articleAdBreaks: advertisingPlan.articleAdBreaks,
@@ -32,7 +41,7 @@ async function load(file, definitions = {}, globals = {}) {
     },
     ...definitions,
   };
-  const context = createContext(globals);
+  const context = createContext({ URL, ...globals });
   const code = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
@@ -294,6 +303,23 @@ test("metadata, canonical URL, JobPosting, breadcrumbs and visible FAQ remain co
     assert.ok(visible.includes(question.name));
     assert.ok(visible.includes(question.acceptedAnswer.text));
   }
+});
+
+test("expired vacancies retain original content as noindex archives without application links or JobPosting", async () => {
+  const job = { ...baseJob(), last_date: "2020-01-01" };
+  const f = await fixture({ job });
+  const head = f.options.head({ loaderData: job, params: { slug: job.slug } });
+  assert.ok(
+    head.meta.some((entry) => entry.name === "robots" && entry.content.includes("noindex")),
+  );
+  assert.ok(head.scripts.every((script) => JSON.parse(script.children)["@type"] !== "JobPosting"));
+  const rendered = expand(f.render());
+  assert.match(text(rendered), /Applications closed/);
+  assert.ok(text(rendered).includes(job.job_description));
+  assert.equal(
+    all(rendered, (node) => node.type === "a" && node.props?.href === job.apply_link).length,
+    0,
+  );
 });
 
 test("all existing content fields and custom sections remain visible", async () => {

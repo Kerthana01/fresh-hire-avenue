@@ -347,7 +347,7 @@ test("HTTP development restrictions and other website responses remain unchanged
   const fixture = await responseFixture({ env: dev });
   for (const path of expectedPaths)
     assert.equal((await fixture.request(path)).headers.get("X-Robots-Tag"), "noindex, nofollow");
-  assert.equal((await fixture.request("/about")).headers.get("X-Robots-Tag"), null);
+  assert.equal((await fixture.request("/about")).headers.get("X-Robots-Tag"), "noindex, nofollow");
 });
 
 test("installed TanStack SSR returns genuine HTTP 404 responses for invalid subjects, roles and guides", async () => {
@@ -395,9 +395,9 @@ test("actual sitemap emits only reviewed production education URLs, with no prac
       {
         env,
         dynamic: async (name) => {
-          assert.equal(name, "@/integrations/supabase/client.server");
+          assert.equal(name, "@/lib/sitemap-client.server");
           return {
-            supabaseAdmin: {
+            sitemapReadClient: () => ({
               from: (table) => ({
                 select: () => {
                   calls.push(table);
@@ -405,13 +405,13 @@ test("actual sitemap emits only reviewed production education URLs, with no prac
                     ? {
                         eq: (column, value) => {
                           calls.push({ column, value });
-                          return { data: [] };
+                          return { or: () => ({ data: [], count: 0 }) };
                         },
                       }
-                    : { data: [] };
+                    : { data: [], count: 0 };
                 },
               }),
-            },
+            }),
           };
         },
       },
