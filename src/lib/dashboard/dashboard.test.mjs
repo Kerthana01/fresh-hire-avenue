@@ -680,7 +680,10 @@ async function entryMarkup(file, env, signedIn = false) {
         Badge: ({ variant: _variant, ...props }) => React.createElement("span", props),
       },
       "@/components/ui/sheet": Object.fromEntries(
-        ["Sheet", "SheetContent", "SheetTrigger"].map((n) => [n, ({ children }) => children]),
+        ["Sheet", "SheetContent", "SheetTitle", "SheetTrigger"].map((n) => [
+          n,
+          ({ children }) => children,
+        ]),
       ),
       "@/components/JobCard": { JobCard: () => null },
       "@/components/CompanyLogo": { CompanyLogo: () => null },

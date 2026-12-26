@@ -837,6 +837,7 @@ async function globalPreview(file, env) {
       "@/components/ui/sheet": {
         Sheet: "sheet",
         SheetContent: "sheet-content",
+        SheetTitle: "sheet-title",
         SheetTrigger: "sheet-trigger",
       },
       "@tanstack/react-query": { useQuery: () => ({ data: [] }) },

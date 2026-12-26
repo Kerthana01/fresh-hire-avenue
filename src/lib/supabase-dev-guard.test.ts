@@ -822,7 +822,12 @@ test("browser and SSR indicator is absent in production and retained in developm
     "lucide-react": icons,
     "@/components/ui/button": { Button: "button" },
     "@/components/ui/input": { Input: "input" },
-    "@/components/ui/sheet": { Sheet: "div", SheetContent: "div", SheetTrigger: "button" },
+    "@/components/ui/sheet": {
+      Sheet: "div",
+      SheetContent: "div",
+      SheetTitle: "h2",
+      SheetTrigger: "button",
+    },
     "@/lib/theme": { useTheme: () => ({ theme: "light", toggle() {} }) },
     "@/lib/services/release": { localServiceNavigationAllowed: () => false },
     "@/lib/blog/release": { blogNavigationPreviewAllowed: () => false },

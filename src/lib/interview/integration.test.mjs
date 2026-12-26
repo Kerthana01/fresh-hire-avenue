@@ -555,6 +555,7 @@ test("desktop and mobile navigation use the hub, include nested routes and close
     "@/components/ui/sheet": {
       Sheet: "sheet",
       SheetContent: "sheet-content",
+      SheetTitle: "sheet-title",
       SheetTrigger: "sheet-trigger",
     },
   });

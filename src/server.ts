@@ -162,7 +162,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
-export default {
+const application = {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const url = new URL(request.url);
     let path = url.pathname;
@@ -388,5 +388,21 @@ export default {
             : response,
       );
     }
+  },
+};
+
+export default {
+  async fetch(request: Request, env: unknown, ctx: unknown) {
+    const response = await application.fetch(request, env, ctx);
+    // Vercel Preview uses a production build. Keep indexing independent of Vite mode,
+    // URL/Host headers and query parameters, and preserve every document's privacy policy.
+    if (typeof process === "undefined" || process.env.VERCEL_ENV !== "preview") return response;
+    const headers = new Headers(response.headers);
+    headers.append("X-Robots-Tag", "noindex, nofollow");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 };

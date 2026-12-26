@@ -69,7 +69,10 @@ const definitions = {
     Badge: ({ variant: _variant, ...props }) => React.createElement("span", props),
   },
   "@/components/ui/sheet": Object.fromEntries(
-    ["Sheet", "SheetContent", "SheetTrigger"].map((key) => [key, ({ children }) => children]),
+    ["Sheet", "SheetContent", "SheetTitle", "SheetTrigger"].map((key) => [
+      key,
+      ({ children }) => children,
+    ]),
   ),
   "@/components/advertising/AdSlot": { AdSlot: () => null },
   "@/components/services/ProfessionalServicesSection": {

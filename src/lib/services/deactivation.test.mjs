@@ -168,7 +168,10 @@ const definitions = {
     Badge: ({ variant: _variant, ...props }) => React.createElement("span", props),
   },
   "@/components/ui/sheet": Object.fromEntries(
-    ["Sheet", "SheetContent", "SheetTrigger"].map((name) => [name, ({ children }) => children]),
+    ["Sheet", "SheetContent", "SheetTitle", "SheetTrigger"].map((name) => [
+      name,
+      ({ children }) => children,
+    ]),
   ),
   "@/components/JobCard": { JobCard: () => null },
   "@/components/CompanyLogo": { CompanyLogo: () => null },

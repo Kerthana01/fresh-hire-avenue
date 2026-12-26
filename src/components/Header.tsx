@@ -6,7 +6,7 @@ import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { getSupabaseRuntimeMode } from "@/lib/supabase-dev-guard";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { localServiceNavigationAllowed } from "@/lib/services/release";
 import { blogNavigationPreviewAllowed } from "@/lib/blog/release";
 import { developmentDashboardNavigationAllowed } from "@/lib/dashboard/model";
@@ -249,10 +249,9 @@ export function Header() {
             <SheetContent
               side="right"
               className="w-[min(22rem,90vw)] overflow-y-auto"
-              aria-labelledby="mobile-navigation-title"
               aria-describedby={undefined}
             >
-              <h2 id="mobile-navigation-title" className="mt-6 text-lg font-semibold">
+              <SheetTitle className="mt-6 text-lg font-semibold">
                 <Link
                   to="/"
                   onClick={() => setMenuOpen(false)}
@@ -274,7 +273,7 @@ export function Header() {
                     className="hidden h-auto w-full dark:block"
                   />
                 </Link>
-              </h2>
+              </SheetTitle>
               <p className="mt-1 text-sm text-muted-foreground">Your next step, with direction.</p>
               <nav aria-label="Mobile navigation" className="mt-6 flex flex-col gap-1">
                 {NAV.map((n) => (
