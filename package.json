@@ -2,6 +2,9 @@
   "name": "tanstack_start_ts",
   "private": true,
   "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": "22.x"
+  },
   "sideEffects": false,
   "type": "module",
   "scripts": {
